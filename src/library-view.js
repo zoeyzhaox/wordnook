@@ -3,8 +3,18 @@ import { deckWords, wordsFor, phraseWordIndex, spellingPrompt } from './core.js'
 const pageSize = 50;
 const decks = [['all', '全部词汇'], ['toefl', '托福 · 基础选词'], ['ielts', '雅思 · 基础选词'], ['custom', '我的导入']];
 
+export function deckControl(state, withCounts = false) {
+  const all = withCounts ? wordsFor(state) : [];
+  const counts = withCounts ? {all: all.length, custom: state.customWords.length,
+    toefl: all.filter(w => w.decks?.includes('toefl')).length,
+    ielts: all.filter(w => w.decks?.includes('ielts')).length} : {};
+  return `<label for="deck">切换学习词库</label><select id="deck">${decks.map(([id, name]) =>
+    `<option value="${id}" ${state.settings.deck === id ? 'selected' : ''}>${name}${withCounts ? `（${counts[id]}）` : ''}</option>`).join('')}</select>`;
+}
+
 export function createLibraryView({btn, esc, head, dt, icon}) {
   let query = '', topic = '全部', favoritesOnly = false, page = 0;
+  let studyStatus = '';
   let batch = null, viewingBatch = false;
 
   function availableWords(state) {
@@ -16,18 +26,19 @@ export function createLibraryView({btn, esc, head, dt, icon}) {
     query = '';
     topic = '全部';
     favoritesOnly = false;
+    studyStatus = '';
     page = 0;
   }
 
-  function rows(state) {
+  function results(state) {
     const words = availableWords(state);
     const favorites = new Set(state.favorites);
     const text = query.trim().toLowerCase();
-    const matches = words.filter(w =>
-      (topic === '全部' || w.topic === topic) &&
-      (!favoritesOnly || favorites.has(w.id)) &&
-      (!text || [w.word, w.meaning, w.phrase].some(v => v.toLowerCase().includes(text)))
-    );
+    const now = Date.now();
+    const status = w => !state.cards[w.id] ? 'new' : Date.parse(state.cards[w.id].due) <= now ? 'due' : 'scheduled';
+    const matches = words.filter(w => (topic === '全部' || w.topic === topic) &&
+      (!favoritesOnly || favorites.has(w.id)) && (!studyStatus || status(w) === studyStatus) &&
+      (!text || [w.word, w.meaning, w.phrase].some(v => v.toLowerCase().includes(text))));
     const count = matches.length;
     const pages = Math.ceil(count / pageSize);
     page = Math.max(0, Math.min(page, pages - 1));
@@ -43,10 +54,13 @@ export function createLibraryView({btn, esc, head, dt, icon}) {
         empty = '没有符合当前条件的词。' + btn('clearLibraryFilters', '清除筛选', 'button subtle');
       }
     }
-    return `<div class="word-table"><div class="table-heading"><span>单词 / ${count}</span><span>释义与搭配</span><span>下次复习</span></div>${visible.map(w => {
+    const html = `<div class="word-table"><div class="table-heading"><span>单词</span><span>释义与搭配</span><span>复习状态</span></div>${visible.map(w => {
       const due = state.cards[w.id]?.due;
-      return `<button class="word-row" data-action="detail:${esc(w.id)}"><strong>${esc(w.word)}<small>${esc(w.pos)}</small></strong><span>${esc(w.meaning)}<small>${esc(w.phrase)}</small></span><span>${due ? dt(Math.max(0, +new Date(due) - Date.now())) : '还未学习'} ${favorites.has(w.id) ? '★' : ''}</span></button>`;
-    }).join('') || `<div class="empty small library-empty">${empty}</div>`}</div>${pages > 1 ? `<nav class="library-pagination" aria-label="词库分页">${btn('libraryPage:-1', '上一页', 'button subtle', page === 0 ? 'disabled' : '')}<span aria-live="polite">第 ${page + 1} / ${pages} 页 · ${start + 1}–${start + visible.length} / ${count} 词</span>${btn('libraryPage:1', '下一页', 'button subtle', page + 1 >= pages ? 'disabled' : '')}</nav>` : ''}`;
+      const kind = status(w);
+      const label = kind === 'new' ? '还未学习' : kind === 'due' ? '可复习' : dt(Math.max(60_000, Date.parse(due) - now)) + '后复习';
+      return `<button class="word-row" data-action="detail:${esc(w.id)}"><strong>${esc(w.word)}<small>${esc(w.pos)}</small></strong><span>${esc(w.meaning)}<small>${esc(w.phrase)}</small></span><span><span class="library-review-status" data-review-status="${kind}">${label}</span>${favorites.has(w.id) ? ' <span aria-label="已收藏" role="img">★</span>' : ''}</span></button>`;
+    }).join('') || `<div class="empty small library-empty">${empty}</div>`}</div>${pages > 1 ? `<nav class="library-pagination" aria-label="词库分页">${btn('libraryPage:-1', '上一页', 'button subtle', page === 0 ? 'disabled' : '')}<span>第 ${page + 1} / ${pages} 页 · ${start + 1}–${start + visible.length} / ${count} 词</span>${btn('libraryPage:1', '下一页', 'button subtle', page + 1 >= pages ? 'disabled' : '')}</nav>` : ''}`;
+    return {html, summary:`${viewingBatch ? '本批新增词' : '当前词库'} · 找到 ${count} 个词${pages>1 ? `（第 ${page + 1} / ${pages} 页）` : ''}`};
   }
 
   function clozePreview(state) {
@@ -65,24 +79,23 @@ export function createLibraryView({btn, esc, head, dt, icon}) {
   }
 
   function view(state) {
-    const all = wordsFor(state);
     const topics = [...new Set(availableWords(state).map(w => w.topic))];
     if (!topics.includes(topic)) topic = '全部';
-    const counts = {all: all.length, custom: state.customWords.length};
-    for (const id of ['toefl', 'ielts']) counts[id] = all.filter(w => w.decks?.includes(id)).length;
+    const found = results(state);
     return `${head('', '词库', '', btn('import', '导入词表', 'button subtle'))}
-      <div class="deck-selector"><label for="deck">当前学习词库</label><select id="deck">${decks.map(([id, name]) => `<option value="${id}" ${state.settings.deck === id ? 'selected' : ''}>${name}（${counts[id]}）</option>`).join('')}</select><p>切换后，单词卡、小游戏和小窗使用所选词库。共同词汇共享学习进度。</p></div>
+      <div class="deck-selector">${deckControl(state,true)}<p>切换后，单词卡、小游戏和小窗使用所选词库。共同词汇共享学习进度。</p></div>
       ${batch ? `<div class="library-batch"><span role="status">已导入 ${batch.ids.size} 个新词，跳过重复 ${batch.skipped} 条。</span>${batch.ids.size && !viewingBatch ? btn('showImportBatch', `查看刚导入的 ${batch.ids.size} 个词`, 'button subtle') : ''}${viewingBatch ? btn('closeImportBatch', '返回当前词库', 'button subtle') : ''}</div>` : ''}
       ${clozePreview(state)}
       ${viewingBatch ? '<h2 class="library-batch-title">本批新增词</h2>' : ''}
-      <div class="library-tools"><input id="search" type="search" aria-label="搜索词库" placeholder="搜索单词、意思或搭配…" value="${esc(query)}"><select id="topic" aria-label="词库主题">${['全部', ...topics].map(t => `<option ${topic === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>${btn('favorites', icon('star') + ' 只看收藏', 'button subtle' + (favoritesOnly ? ' selected' : ''), `aria-pressed="${favoritesOnly}"`)}</div>
-      <div id="library-results">${rows(state)}</div><p class="footnote">内置词库为原创基础选词，并非官方必备清单或完整考试词库。可导入自己的 CSV / JSON 词表。</p>`;
+      <div class="library-tools"><input id="search" type="search" aria-label="搜索词库" placeholder="搜索单词、意思或搭配…" value="${esc(query)}"><select id="topic" aria-label="词库主题">${['全部', ...topics].map(t => `<option ${topic === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select><select id="word-status" aria-label="复习状态">${[['','全部状态'],['due','可复习'],['new','未学过'],['scheduled','已排复习']].map(([value,label])=>`<option value="${value}" ${value===studyStatus?'selected':''}>${label}</option>`).join('')}</select>${btn('favorites', icon('star') + ' 只看收藏', 'button subtle' + (favoritesOnly ? ' selected' : ''), `aria-pressed="${favoritesOnly}"`)}</div>
+      <p id="library-summary" class="library-summary" role="status">${found.summary}</p><div id="library-results">${found.html}</div><p class="footnote">内置词库为原创基础选词，并非官方必备清单或完整考试词库。可导入自己的 CSV / JSON 词表。</p>`;
   }
 
   return {
-    view, rows, clearFilters,
+    view, results, clearFilters,
     search(value) { query = value; page = 0; },
     setTopic(value) { topic = value; page = 0; },
+    setStudyStatus(value) { studyStatus = value; page = 0; },
     toggleFavorites() { favoritesOnly = !favoritesOnly; page = 0; },
     movePage(direction) { page += direction; },
     switchDeck() { viewingBatch = false; topic = '全部'; page = 0; },
