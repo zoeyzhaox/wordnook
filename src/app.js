@@ -1,7 +1,8 @@
 import {showStartupRecovery} from './startup-recovery.js';
+import {stageBrowserReview,drainBrowserReviews,browserReviewResult} from './browser-review-journal.js';
 import './style.css';
 import './library.css';
-import {createLibraryView} from './library-view.js';
+import {createLibraryView,deckControl} from './library-view.js';
 import './study.css';
 import './widget-controls.css';
 import {version as buildVersion} from '../package.json';
@@ -26,8 +27,10 @@ function toast(message){const el=document.querySelector('#toast');el.textContent
 async function readLocal() {
   const load = async () => {
     const raw = localStorage.getItem('wordnook-v1');
-    const stored = raw ? JSON.parse(raw) : null;
-    const validated = stored ? validateState(stored) : initialState();
+    let stored = raw ? JSON.parse(raw) : null;
+    let validated = stored ? validateState(stored) : initialState();
+    const base=stored || validated, drained=drainBrowserReviews(localStorage,base);
+    if(drained.state!==base){stored=drained.state;validated=validateState(stored);}
     if (isWidget) return validated;
     // Other open main windows share the current game. An app restart ends it.
     let otherMain = false;
@@ -57,7 +60,18 @@ async function act(action){
  try {
   let r;
   if(desktop)r=await desktop.act(action);
-  else {const run=()=>{const raw=localStorage.getItem('wordnook-v1');const base=raw?JSON.parse(raw):initialState();const next=transition(base,action);localStorage.setItem('wordnook-v1',JSON.stringify(next.state));return next;};r=navigator.locks?await navigator.locks.request('wordnook-state',run):run();}
+  else {
+   const pending=action.type==='review'?stageBrowserReview(localStorage,action):null;
+   const run=()=>{
+    const raw=localStorage.getItem('wordnook-v1'),base=raw?JSON.parse(raw):initialState();
+    const drained=drainBrowserReviews(localStorage,base);
+    if(pending)return {state:drained.state,result:drained.results.get(pending.key) ?? browserReviewResult(drained.state,pending)};
+    const next=transition(drained.state,action);
+    localStorage.setItem('wordnook-v1',JSON.stringify(next.state));
+    return next;
+   };
+   r=navigator.locks?await navigator.locks.request('wordnook-state',run):run();
+  }
   if(!state||r.state.revision>=state.revision)state=r.state;
   return r.result;
  }catch(e){const message=e.message.replace(/^Error invoking remote method '[^']+': Error: /,'');if(action.type==='import'&&detail==='import'){fileError=message;render();}else toast(message);return null;}finally{busy=false;}
@@ -71,11 +85,12 @@ function wornSticker(){return state.settings.sticker!=='none'?`<span class="worn
 function previewView(){const w=previewSize?.width||state.settings.widgetWidth,h=previewSize?.height||state.settings.widgetHeight;return `${head('','悬浮窗预览','',btn('nav:today','返回今日','button subtle'))}<div class="preview-controls"><p>拖动右下角调整大小。小窗获得焦点后可用 ← / → 换词。</p><div class="corners">${[['top-left','左上'],['top-right','右上'],['bottom-left','左下'],['bottom-right','右下']].map(([v,t])=>btn('corner:'+v,t,state.settings.corner===v?'selected':'','aria-pressed="'+(state.settings.corner===v)+'"')).join('')}</div></div><div class="widget-presets">${btn('widgetSize:220:120','极简','button subtle')}${btn('widgetSize:280:230','释义','button subtle')}${btn('widgetSize:380:480','完整','button subtle')}<span>跟随系统明暗 · <output id="widget-dimensions">${w} × ${h}</output></span></div><p class="widget-preview-notice">预览中的「会」「不会」和详细评分均计入今日学习。</p><div class="desktop-stage" data-corner="${state.settings.corner}"><div class="preview-widget" tabindex="0" aria-label="可调整大小的悬浮窗" style="width:${w}px;height:${h}px;opacity:${state.settings.opacity}">${widgetView()}</div></div><p class="footnote">极简显示英文、快速评分和更多操作。放大后可看中文、搭配、例句和详细评分。</p>`;}
 function voiceSettings(){const vs=englishVoices(),v=chosenVoice();return `<section><h3>英语发音</h3><div class="setting-row"><div><strong>${v?'检测到 '+vs.length+' 个英语声音':'尚未检测到英语声音'}</strong><p>使用设备语音服务，应用未内置录音或独立语音包。${v?(v.localService?'当前为本地声音，可离线使用。':'当前为在线声音，可能需要联网。'):'可在 Mac 系统设置 → 辅助功能 → 朗读与语音（部分版本为朗读内容）中管理和下载声音。'}</p></div>${btn('refreshVoices','刷新声音列表','button subtle')}</div><div class="setting-row"><label for="accent">优先口音</label><select id="accent"><option value="en-US" ${state.settings.accent==='en-US'?'selected':''}>美式英语</option><option value="en-GB" ${state.settings.accent==='en-GB'?'selected':''}>英式英语</option></select></div><div class="setting-row"><label for="voice">使用声音</label><select id="voice"><option value="">自动选择</option>${vs.map(v=>`<option value="${esc(v.voiceURI)}" ${state.settings.voice===v.voiceURI?'selected':''}>${esc(v.name)} · ${esc(v.lang)} · ${v.localService?'本地':'在线'}</option>`).join('')}</select></div><div class="setting-row"><p>当前：${v?esc(v.name)+' · '+esc(v.lang):'无可用声音'}。选择口音后会重新自动匹配声音。</p>${btn('testVoice','试听英语发音','button subtle',!v?'disabled':'')}</div></section>`;}
 
-function nav(){const st=stats(state);return `<aside class="sidebar"><div class="brand"><b class="app-mark">W</b><span>拾词<small>Wordnook</small></span>${wornSticker()}${btn('nav:settings',icon('settings'),'mobile-settings icon-button','aria-label="偏好设置"')}</div><div class="nav-caption">学习</div><nav>${[['today','today','今日'],['review','cards','单词卡'],['games','game','小游戏'],['library','book','词库'],['rewards','gift','奖励']].map(([r,i,l])=>btn(`nav:${r}`,`${icon(i)}<span>${l}</span>${r==='review'&&st.queue?`<span class="badge">${st.queue}</span>`:''}`,`nav-item ${route===r?'active':''}`)).join('')}</nav><div class="side-bottom"><div class="balance"><span>可用积分</span><strong>${state.coins}</strong></div>${btn('nav:settings',`${icon('settings')}偏好设置`,`nav-item ${route==='settings'?'active':''}`)}<div class="local-status"><i></i>本机存储 · 离线可用</div></div></aside>`;}
+function nav(){const st=stats(state),current=r=>route===r?'aria-current="page"':'';return `<aside class="sidebar"><div class="brand"><b class="app-mark">W</b><span>拾词<small>Wordnook</small></span>${wornSticker()}${btn('nav:settings',icon('settings'),'mobile-settings icon-button',`aria-label="偏好设置" ${current('settings')}`)}</div><div class="nav-caption">学习</div><nav aria-label="主要导航">${[['today','today','今日'],['review','cards','单词卡'],['games','game','小游戏'],['library','book','词库'],['rewards','gift','奖励']].map(([r,i,l])=>btn(`nav:${r}`,`${icon(i)}<span>${l}</span>${r==='review'&&st.queue?`<span class="badge" aria-hidden="true">${st.queue}</span>`:''}`,`nav-item ${route===r?'active':''}`,current(r))).join('')}</nav><div class="side-bottom"><div class="balance"><span>可用积分</span><strong>${state.coins}</strong></div>${btn('nav:settings',`${icon('settings')}偏好设置`,`nav-item ${route==='settings'?'active':''}`,current('settings'))}<div class="local-status"><i></i>本机存储 · 离线可用</div></div></aside>`;}
 const pageTitles={'今天，拾起几个词。':'今日学习','给记忆一点时间。':'单词卡','休息一下，玩一小局。':'小游戏','一个慢慢变厚的词库。':'词库','给认真一点小奖励。':'奖励','让它待在舒服的位置。':'偏好设置','走完这段小路了。':'本局结果','一步，一个词。':'练习中'};
-function head(eyebrow,title,sub='',right=''){return `<header class="page-head"><div><h1 tabindex="-1">${pageTitles[title]||title}</h1></div><div class="toolbar-end">${right}</div></header>`;}
+function head(eyebrow,title,sub='',right=''){return `<header class="page-head${sub?' page-head-with-summary':''}"><div><h1 tabindex="-1">${pageTitles[title]||title}</h1>${sub?`<p class="page-summary">${esc(sub)}</p>`:''}</div>${right?`<div class="toolbar-end">${right}</div>`:''}</header>`;}
 const deckLabels={all:'全部词汇',toefl:'托福 · 基础选词',ielts:'雅思 · 基础选词',custom:'我的导入'};
-let inspectRevealed=false,waitingForReview=false,nextStudyRefresh=Infinity;
+let inspectRevealed=false,waitingForReview=false,nextStudyRefresh=Infinity,lastReviewNotice='';
+const ratingNames=['忘记了','有点费劲','记得','很轻松'];
 function studySchedule(){
  const now=Date.now(), tomorrow=new Date(now);
  tomorrow.setHours(24,0,0,0);
@@ -113,7 +128,7 @@ function emptyDeck(){
 }
 function studyBreak(schedule,progress){
  const remaining=progress.target-progress.done;
- return `<section class="empty study-empty" data-study-break><h2>本轮学习结束</h2>
+ return `<section class="empty study-empty" data-study-break><h2 tabindex="-1">本轮学习结束</h2>
  <p>${schedule.upcoming?`<time data-due="${schedule.dueAt}">${dueLabel(schedule.dueAt)}</time>再复习 <strong>${esc(schedule.upcoming.word)}</strong>。`:'当前没有到期词。下一天会重新计算新词配额。'}</p>
  ${remaining>0?`<p>今日任务还差 ${remaining} 个词达标。</p>`:''}
  ${taskAllowancePrompt()}<div class="button-row">${btn('nav:games','打开小游戏','button subtle')}</div></section>`;
@@ -121,12 +136,12 @@ function studyBreak(schedule,progress){
 function inspector(w){
  const saved=state.favorites.includes(w.id);
  return `<div class="section-heading"><h2>词汇详情</h2><span>${esc(w.topic)}</span></div>
- <div class="inspector-content"><div class="word-title"><h2>${esc(w.word)}</h2>${btn('speak:'+w.id,icon('sound'),'icon-button','aria-label="朗读单词"')}</div>
+ <div class="inspector-content"><div class="word-title"><h2 tabindex="-1">${esc(w.word)}</h2>${btn('speak:'+w.id,icon('sound'),'icon-button','aria-label="朗读单词"')}</div>
  <div class="inspector-actions">${btn('studyWord:'+w.id,'练这个词','button primary')}${btn('inspectMeaning',inspectRevealed?'收起释义':'看释义','button subtle',`aria-expanded="${inspectRevealed}"`)}</div>
  ${inspectRevealed?wordBack(w):''}
  <div class="inspector-footer">${btn('favorite:'+w.id,`${icon('star')} ${saved?'已收藏':'收藏'}`,'button subtle',`aria-pressed="${saved}"`)}<span>查看不计入学习进度</span></div></div>`;
 }
-function selectInspector(id,showMeaning=false){
+function selectInspector(id,showMeaning=false,{openOnMobile=false}={}){
  const w=queue(state).find(item=>item.id===id);
  if(!w)return;
  inspectId=id;inspectRevealed=showMeaning;
@@ -139,6 +154,11 @@ function selectInspector(id,showMeaning=false){
   row.classList.toggle('current',current);
   row.setAttribute('aria-pressed',String(current));
  });
+ if(openOnMobile&&window.matchMedia('(max-width: 700px)').matches){
+  pane.querySelector('.word-title h2')?.focus({preventScroll:true});
+  pane.scrollIntoView({block:'nearest'});
+  return;
+ }
  if(action)pane.querySelector(`[data-action="${CSS.escape(action)}"]`)?.focus({preventScroll:true});
 }
 function today(){
@@ -146,19 +166,20 @@ function today(){
  const w=q.find(item=>item.id===inspectId)||q[0];
  if(w?.id!==inspectId){inspectId=w?.id||null;inspectRevealed=false;}
  const header=head('','今日学习','',`<span class="date">${new Intl.DateTimeFormat('zh-CN',{month:'long',day:'numeric',weekday:'short'}).format(new Date())}</span>${btn('widget',`${icon('pin')}${desktop?'桌面悬浮窗':'预览悬浮窗'}`,'button subtle')}`);
- if(!schedule.words.length)return header+emptyDeck();
+ const lead=`<div class="study-lead"><div class="study-lead-copy"><span>当前学习词库</span><h2>${deckLabels[state.settings.deck]} · 今天可学 ${q.length} 词</h2><p>先回忆，再翻面评分。到期的词会优先出现。</p></div>
+ <div class="study-lead-actions">${q.length?btn('nav:review',`开始今天的学习 ${icon('arrow')}`,'button primary'):''}<div class="study-deck-control">${deckControl(state)}</div></div></div>`;
+ if(!schedule.words.length)return header+lead+emptyDeck();
  const queueRows=q.slice(0,12).map((item,i)=>`<button class="queue-item ${item.id===w.id?'current':''}" aria-pressed="${item.id===w.id}" data-action="inspect:${esc(item.id)}"><span class="queue-index">${String(i+1).padStart(2,'0')}</span><span><strong>${esc(item.word)}</strong><small>${esc(item.topic)}</small></span><span class="queue-state">${state.cards[item.id]?'复习':'新词'}</span></button>`).join('');
  const days=Array.from({length:7},(_,i)=>{
   const date=new Date();date.setDate(date.getDate()-6+i);
   return `<div class="${i===6?'current':''}"><small>${i===6?'今天':(date.getMonth()+1)+'/'+date.getDate()}</small><b>${state.daily[dayKey(date)]?.reviews||0}</b></div>`;
  }).join('');
- return `${header}<div class="study-lead"><div><span>当前学习词库</span><h2>${deckLabels[state.settings.deck]} · 今天可学 ${q.length} 词</h2></div>
- ${q.length?btn('nav:review',`开始今天的学习 ${icon('arrow')}`,'button primary'):''}</div>
+ return `${header}${lead}
  <div class="study-summary"><div><span>当前词库待复习</span><strong>${q.filter(item=>state.cards[item.id]).length}</strong></div>
  <div><span>今日已接触新词</span><strong>${st.today.newCount}<small> / ${currentNewLimit(state)}${st.today.taskExtraIds?.length?' + '+st.today.taskExtraIds.length+' 个任务名额':''}</small></strong></div>
  <div><span>累计学过（全部词库）</span><strong>${st.seen}<small> / ${st.total}</small></strong></div></div>
+ <details class="daily-task-strip"><summary><span>今日任务 <b>${progress.done} / ${progress.target} 词</b>${progress.paid?' · 已领取 6 分':''}</span>${progress.target?`<progress value="${progress.done}" max="${progress.target}" aria-label="今日任务进度"></progress>`:''}</summary><div><p>评为「有点费劲」或以上，每个词计入一次达标。忘记的词到期后还可以再试。</p><p>完成当天学习任务得 6 分。今日合格游戏 ${progress.games} / 2 局，每局另得 2 分。首次作答时锁定当天词单。</p></div></details>
  ${w?`<div class="study-workspace"><section class="queue-panel"><div class="section-heading"><h2>学习队列 <span>${q.length}</span></h2><span>到期优先</span></div><div class="queue-list" data-deck="${state.settings.deck}">${queueRows}</div><div class="queue-footer">${btn('nav:library','查看全部词汇 →','text-button')}</div></section><section class="word-inspector">${inspector(w)}</section></div>`:studyBreak(schedule,progress)}
- <details class="daily-task-strip"><summary>今日任务已达标 ${progress.done} / ${progress.target} 词${progress.paid?' · 已领取 6 分':''}</summary><div><p>一个词评为「有点费劲」或以上，计入一次达标。忘记的词到期后还可以再试。完成当天学习任务得 6 分。</p><p>今日合格游戏 ${progress.games} / 2 局，每局另得 2 分。首次作答时锁定当天词单。</p></div></details>
  <div class="activity-strip"><div><strong>最近 7 天</strong><span>回忆次数</span></div><div class="activity-days">${days}</div></div>
  ${!desktop?'<p class="preview-notice">浏览器体验版 · 跨应用悬浮与登录启动需使用 Mac 桌面版。</p>':''}`;
 }
@@ -173,9 +194,12 @@ function refreshStudyClock(){
   if(label!==time.textContent)time.textContent=label;
  }
 }
-function wordBack(w){return `<div class="meaning"><span>${esc(w.pos)}</span> ${esc(w.meaning)}</div><div class="usage"><label>常用搭配</label><strong>${esc(w.phrase)}</strong><span>${esc(w.phraseZh)}</span></div><div class="example"><label>例句</label><p>${esc(w.example)} ${btn(`speak:${w.id}:example`,icon('sound'),'icon-button','aria-label="朗读例句"')}</p><span>${esc(w.exampleZh)}</span></div>`;}
+function wordMeaning(w,id=''){return `<div class="meaning" ${id?`id="${id}"`:''}><span>${esc(w.pos)}</span> ${esc(w.meaning)}</div>`;}
+function wordExamples(w){return `<div class="usage"><span class="detail-label">常用搭配</span><strong>${esc(w.phrase)}</strong><span>${esc(w.phraseZh)}</span></div><div class="example"><span class="detail-label">例句</span><p>${esc(w.example)} ${btn(`speak:${w.id}:example`,icon('sound'),'icon-button','aria-label="朗读例句"')}</p><span>${esc(w.exampleZh)}</span></div>`;}
+function wordBack(w){return wordMeaning(w)+wordExamples(w);}
+function reviewNotice(){return lastReviewNotice?`<p class="review-notice" role="status">${esc(lastReviewNotice)}</p>`:'';}
 function reviewView(){
- const schedule=studySchedule(),q=queue(state),header=head('','单词卡','',`<span class="pill">待学 ${q.length} 词</span>`);
+ const schedule=studySchedule(),q=queue(state),header=head('','单词卡','',`<span class="pill">待学 ${q.length} 词</span>`)+reviewNotice();
  if(!schedule.words.length){waitingForReview=false;return header+emptyDeck();}
  if(!q.length){waitingForReview=true;return header+studyBreak(schedule,dailyProgress(state));}
  if(waitingForReview){
@@ -184,12 +208,13 @@ function reviewView(){
   return `${header}<section class="empty study-empty"><h2>${due?'有词到期了':'今日新词已就绪'}</h2><p>${available} 可以开始${due?'复习':'学习'}了。</p>${btn('resumeReview',due?'继续复习':'开始学习','button primary')}</section>`;
  }
  const w=currentWord();
- return `${header}<section class="flashcard ${revealed?'is-revealed':''}"><div class="card-top"><span>${state.cards[w.id]?'到期复习':'新词'} · ${esc(w.topic)}</span>${btn(`favorite:${w.id}`,icon('star'),`icon-button ${state.favorites.includes(w.id)?'saved':''}`,`aria-label="收藏单词" aria-pressed="${state.favorites.includes(w.id)}"`)}</div><div class="word-title"><h2>${esc(w.word)}</h2>${btn(`speak:${w.id}`,icon('sound'),'icon-button','aria-label="朗读单词"')}</div>${revealed?wordBack(w):`<div class="recall-prompt"><span>这个词是什么意思？</span><p>回忆中文含义，然后查看答案。</p>${btn('flip','显示答案 <kbd>Space</kbd>','button primary')}</div>`}</section>${revealed?`<div class="rating-label">选择回忆程度</div><div class="ratings">${intervals(state,w.id).map(({rating,ms},i)=>btn(`rate:${rating}`,`<span><kbd>${rating}</kbd>${['忘记了','有点费劲','记得','很轻松'][i]}</span><small>${dt(ms)}后复习</small>`,`rating rating-${rating}`)).join('')}</div>`:`<p class="keyboard-hint">空格翻面 · 翻面后按 1–4 记录回忆程度</p>`}`;
+ return `${header}<section class="flashcard ${revealed?'is-revealed':''}"><div class="card-top"><span>${state.cards[w.id]?'到期复习':'新词'} · ${esc(w.topic)}</span>${btn(`favorite:${w.id}`,icon('star'),`icon-button ${state.favorites.includes(w.id)?'saved':''}`,`aria-label="收藏单词" aria-pressed="${state.favorites.includes(w.id)}"`)}</div><div class="word-title"><h2 tabindex="-1">${esc(w.word)}</h2>${btn(`speak:${w.id}`,icon('sound'),'icon-button','aria-label="朗读单词"')}</div>${revealed?`${wordMeaning(w,'review-definition')}<div class="rating-label" id="review-rating-label" tabindex="-1" aria-describedby="review-definition">选择回忆程度</div><div class="ratings" role="group" aria-labelledby="review-rating-label">${intervals(state,w.id).map(({rating,ms},i)=>btn(`rate:${rating}`,`<span><kbd>${rating}</kbd>${ratingNames[i]}</span><small>${ms<60_000?'不到 1 分钟':dt(ms)}后复习</small>`,`rating rating-${rating}`)).join('')}</div><details class="review-examples"><summary>查看搭配与例句</summary>${wordExamples(w)}</details>`:`<div class="recall-prompt"><span>这个词是什么意思？</span><p>回忆中文含义，然后查看答案。</p><div class="button-row">${btn('flip','显示答案 <kbd>Space</kbd>','button primary')}${q.length>1?btn('skipReview','先看下一张','button subtle','aria-describedby="review-skip-hint"'):''}</div>${q.length>1?'<p id="review-skip-hint" class="review-skip-hint">跳过不会记分，这个词仍留在待学队列。</p>':''}</div>`}</section>${!revealed?`<p class="keyboard-hint">空格翻面 · 翻面后按 1–4 记录回忆程度</p>`:''}`;
 }
+function focusReviewNext(){(root.querySelector('.flashcard .word-title h2, [data-study-break] h2')||root.querySelector('main h1'))?.focus({preventScroll:true});}
 function renderGameStep(){
   render();
   if(route!=='games'||detail)return;
-  const target=document.querySelector('.motor-check .choice, .feedback [data-action="nextQuestion"], .revive-row [data-action="endGame"], #spelling:not(:disabled), .finish [data-action="retryMistakes"], .finish-actions button');
+  const target=document.querySelector('.motor-check .choice, .feedback [data-action="nextQuestion"], .revive-row [data-action="endGame"], #spelling:not(:disabled), .finish [data-action="retryMistakes"], .finish-actions button, .memory-feedback button') || document.querySelector('.choices .choice:not(:disabled), .memory-card:not(:disabled), .arcade-stage');
   target?.focus();
 }
 function games(){return gameViews({state,esc,btn,head,wordsFor});}
@@ -197,7 +222,10 @@ const wordLibrary = createLibraryView({btn, esc, head, dt, icon});
 function library() { return wordLibrary.view(state); }
 function updateLibraryResults() {
   const results = document.querySelector('#library-results');
-  if (results) results.innerHTML = wordLibrary.rows(state);
+  if(!results)return;
+  const found=wordLibrary.results(state),summary=document.getElementById('library-summary');
+  if(summary&&summary.textContent!==found.summary)summary.textContent=found.summary;
+  results.innerHTML=found.html;
 }
 function rewards(){
  const shortfall=Math.max(0,100-state.coins);
@@ -405,7 +433,13 @@ function closeDialog() {
 function fileErrorView() {
   return fileError ? '<p class="file-error" role="alert">' + esc(fileError) + '</p>' : '';
 }
-function modal(){if(detail==='import')return `<div class="modal-shade"><section class="modal" role="dialog" aria-modal="true" aria-label="导入词表">${btn('closeModal',icon('close'),'close icon-button','aria-label="关闭"')}<span class="eyebrow">YOUR OWN COLLECTION</span><h2>导入词表</h2><p>支持 UTF-8 CSV 或 JSON，最多 5,000 个词。已有单词自动跳过。</p><p>每个词需有中英例句、搭配与中文释义。模板含一条可以替换的示例。搭配需包含单词原形。例如 art class 会生成 ___ class，artificial light 不含独立的 art。</p>${fileErrorView()}<div class="button-row">${btn('template','下载 CSV 模板','button subtle')}${btn('chooseImport','选择词表文件','button primary')}</div></section></div>`;if(detail==='restore')return `<div class="modal-shade"><section class="modal" role="dialog" aria-modal="true" aria-label="恢复备份">${btn('closeModal',icon('close'),'close icon-button','aria-label="关闭"')}<h2>恢复到备份中的进度？</h2><p>恢复将替换当前词库、进度、收藏与奖励。建议先导出当前备份。</p>${fileErrorView()}<div class="button-row">${btn('export','先导出当前备份','button subtle')}${btn('chooseRestore','选择备份','button primary')}</div>${restoreFile?`<p>已验证：${esc(restoreFile.name)}</p>${btn('confirmRestore','确认替换当前进度','button danger')}`:''}</section></div>`;const w=wordsFor(state).find(w=>w.id===detail);if(!w)return '';return `<div class="modal-shade"><section class="modal" role="dialog" aria-modal="true" aria-label="单词详情">${btn('closeModal',icon('close'),'close icon-button','aria-label="关闭"')}<span class="eyebrow">${esc(w.topic)}</span><div class="word-title"><h2>${esc(w.word)}</h2>${btn(`speak:${w.id}`,icon('sound'),'icon-button','aria-label="朗读单词"')}</div>${wordBack(w)}${btn(`favorite:${w.id}`,`${icon('star')} ${state.favorites.includes(w.id)?'取消收藏':'收藏这个词'}`,'button subtle')}</section></div>`;}
+function wordDetailActions(w){
+  if(queue(state).some(item=>item.id===w.id))return btn('studyWord:'+w.id,'练这个词','button primary');
+  const due=Date.parse(state.cards[w.id]?.due);
+  const reason=!deckWords(state).some(item=>item.id===w.id)?'不在当前学习词库。':due>Date.now()?`已安排${dueLabel(due)}复习。`:'暂不在排队的学习计划中。';
+  return `<p class="word-detail-note">${esc(reason)} 不会因查看详情而改变复习计划。</p>`;
+}
+function modal(){if(detail==='import')return `<div class="modal-shade"><section class="modal" role="dialog" aria-modal="true" aria-label="导入词表">${btn('closeModal',icon('close'),'close icon-button','aria-label="关闭"')}<span class="eyebrow">YOUR OWN COLLECTION</span><h2>导入词表</h2><p>支持 UTF-8 CSV 或 JSON，最多 5,000 个词。已有单词自动跳过。</p><p>每个词需有中英例句、搭配与中文释义。模板含一条可以替换的示例。搭配需包含单词原形。例如 art class 会生成 ___ class，artificial light 不含独立的 art。</p>${fileErrorView()}<div class="button-row">${btn('template','下载 CSV 模板','button subtle')}${btn('chooseImport','选择词表文件','button primary')}</div></section></div>`;if(detail==='restore')return `<div class="modal-shade"><section class="modal" role="dialog" aria-modal="true" aria-label="恢复备份">${btn('closeModal',icon('close'),'close icon-button','aria-label="关闭"')}<h2>恢复到备份中的进度？</h2><p>恢复将替换当前词库、进度、收藏与奖励。建议先导出当前备份。</p>${fileErrorView()}<div class="button-row">${btn('export','先导出当前备份','button subtle')}${btn('chooseRestore','选择备份','button primary')}</div>${restoreFile?`<p>已验证：${esc(restoreFile.name)}</p>${btn('confirmRestore','确认替换当前进度','button danger')}`:''}</section></div>`;const w=wordsFor(state).find(w=>w.id===detail);if(!w)return '';return `<div class="modal-shade"><section class="modal" role="dialog" aria-modal="true" aria-label="单词详情">${btn('closeModal',icon('close'),'close icon-button','aria-label="关闭"')}<span class="eyebrow">${esc(w.topic)}</span><div class="word-title"><h2>${esc(w.word)}</h2>${btn(`speak:${w.id}`,icon('sound'),'icon-button','aria-label="朗读单词"')}</div>${wordBack(w)}<div class="word-detail-actions">${wordDetailActions(w)}${btn(`favorite:${w.id}`,`${icon('star')} ${state.favorites.includes(w.id)?'取消收藏':'收藏这个词'}`,'button subtle')}</div></section></div>`;}
 function render(){if(!state)return;
  if (composingSearch && route === 'library' && document.activeElement?.id === 'search' && !detail) {
    pendingLibraryRefresh = true;
@@ -417,6 +451,7 @@ function render(){if(!state)return;
  const queueTop=oldQueue?.scrollTop||0;
  const queueFocus=oldQueue?.contains(document.activeElement)?document.activeElement.dataset.action:null;
  const taskExpanded=root.querySelector('.daily-task-strip')?.open;
+ const examplesExpanded=root.querySelector('.review-examples')?.open;
  document.body.classList.toggle('reduce-motion',state.settings.reduceMotion);document.body.dataset.theme=state.settings.theme;const palette=THEMES.find(t=>t.id===state.settings.theme)||THEMES[0];document.body.style.setProperty('--green',palette.color);document.body.style.setProperty('--soft',palette.soft);document.body.classList.toggle('widget-mode',isWidget);const focus=document.activeElement?.id;const val=focus==='spelling'?document.activeElement.value:null;const start=focus==='search'?document.activeElement.selectionStart:null;if(isWidget)root.innerHTML=widgetView();else root.innerHTML=`<div class="app-frame">${nav()}<main>${({today,review:reviewView,games,library,rewards,settings,widgetPreview:previewView}[route]||today)()}</main></div>${detail?modal():''}`;if(detail){
    const oldControl = previousModalControl && root.querySelector('.modal [data-action="' + CSS.escape(previousModalControl) + '"]');
    (oldControl || root.querySelector('.modal button'))?.focus({preventScroll:true});
@@ -426,6 +461,7 @@ function render(){if(!state)return;
   newQueue.scrollTop=queueTop;
  }
  if(taskExpanded&&root.querySelector('.daily-task-strip'))root.querySelector('.daily-task-strip').open=true;
+ if(examplesExpanded&&root.querySelector('.review-examples'))root.querySelector('.review-examples').open=true;
  arcade.refresh();widgetResizeObserver.disconnect();const preview=document.querySelector('.preview-widget');if(preview)widgetResizeObserver.observe(preview);}
 function download(name,text,type='application/json'){const url=URL.createObjectURL(new Blob([text],{type}));const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 function parseCSV(text){const rows=[];let row=[],field='',quoted=false;for(let i=0;i<text.length;i++){const c=text[i];if(c==='"'){if(quoted&&text[i+1]==='"'){field+='"';i++;}else quoted=!quoted;}else if(c===','&&!quoted){row.push(field);field='';}else if((c==='\n'||c==='\r')&&!quoted){if(c==='\r'&&text[i+1]==='\n')i++;row.push(field);if(row.some(Boolean))rows.push(row);row=[];field='';}else field+=c;}if(quoted)throw Error('CSV 中存在未闭合的引号');row.push(field);if(row.some(Boolean))rows.push(row);const headers=rows.shift()?.map(h=>h.replace(/^\uFEFF/,'').trim());if(!headers)throw Error('词表为空');return rows.map(r=>Object.fromEntries(headers.map((h,i)=>[h,r[i]||''])));}
@@ -470,27 +506,47 @@ function pickFile(kind) {
 async function handle(action){
  if(busy)return;
  const [name,...args]=action.split(':'),id=args.join(':');
- if(name==='nav'){if(route==='games'&&id!=='games')arcade.suspend();if(route==='review'||route==='widgetPreview'){selected=null;revealed=false;}route=id;resetDialog();modalOpener=null;waitingForReview=false;
+ if(name==='nav'){if(route==='games'&&id!=='games')arcade.suspend();if(route==='review'||route==='widgetPreview'){selected=null;revealed=false;}route=id;resetDialog();modalOpener=null;waitingForReview=false;lastReviewNotice='';
   if(route==='today')inspectRevealed=false;
   if(route==='settings'&&desktop)displayList=await desktop.displays();
   render();window.scrollTo(0,0);root.querySelector('main h1')?.focus({preventScroll:true});return;}
  if(name==='speak'){const ex=id.endsWith(':example'),wid=ex?id.slice(0,-8):id;const w=wordsFor(state).find(w=>w.id===wid);if(w)speak(ex?w.example:w.word);return;}
- if(name==='flip'){revealed=true;if(isWidget||route==='widgetPreview')renderWidget();else render();return;}
+ if(name==='flip'){
+  revealed=true;
+  if(isWidget||route==='widgetPreview')renderWidget();
+  else {render();root.querySelector('#review-rating-label')?.focus({preventScroll:true});}
+  return;
+ }
+ if(name==='skipReview'&&route==='review'){
+  const q=queue(state),w=currentWord();if(q.length<2||!w)return;
+  selected=q[(q.findIndex(item=>item.id===w.id)+1)%q.length].id;
+  revealed=false;lastReviewNotice=`已跳过 ${w.word}，未记录评分。`;render();focusReviewNext();return;
+ }
  if(name==='widgetSize'){previewSize={width:Number(args[0]),height:Number(args[1])};await act({type:'settings',patch:{widgetWidth:previewSize.width,widgetHeight:previewSize.height}});render();return;}
  if(name==='widgetKnow'){await gradeWidget(Number(id));return;}
  if(name==='rate'&&(isWidget||route==='widgetPreview')){if(revealed)await gradeWidget(Number(id));return;}
- if(name==='rate'){const w=currentWord();if(!w||!revealed)return;const r=await act({type:'review',id:w.id,rating:Number(id)});if(r){revealed=false;selected=null;if(r.reward)toast('今日学习任务完成 +6 积分');else if(!r.scheduled)toast('练习完成，下次复习时间不变');else if(Number(id)===1)toast(`已记录「忘记了」，${dueLabel(Date.parse(state.cards[w.id].due))}再复习 ${w.word}。`);}render();return;}
+ if(name==='rate'){
+  const w=currentWord(),rating=Number(id);if(!w||!revealed)return;
+  const r=await act({type:'review',id:w.id,rating});
+  if(!r)return;
+  revealed=false;selected=null;
+  lastReviewNotice=r.scheduled?`已记录「${ratingNames[rating-1]}」，${dueLabel(Date.parse(state.cards[w.id].due))}再复习 ${w.word}。`+(r.reward?' 今日任务完成，已获得 6 分。':''):'练习完成，下次复习时间不变。';
+  if(r.reward)toast('今日学习任务完成 +6 积分');
+  else if(rating===1&&r.scheduled)toast(lastReviewNotice);
+  render();focusReviewNext();return;
+ }
  if(name==='favorite'){
   const keepFocus=!detail&&document.activeElement?.dataset.action===action;
   await act({type:'favorite',id});render();
   if(keepFocus)root.querySelector(`[data-action="${CSS.escape(action)}"]`)?.focus({preventScroll:true});
   return;
  }
- if(name==='inspect'){selectInspector(id);return;}
+ if(name==='inspect'){selectInspector(id,false,{openOnMobile:true});return;}
  if(name==='inspectMeaning'){selectInspector(inspectId,!inspectRevealed);return;}
  if(name==='studyWord'||name==='resumeReview'){
-  selected=name==='studyWord'?id:null;revealed=false;waitingForReview=false;route='review';
-  render();window.scrollTo(0,0);root.querySelector('main h1')?.focus({preventScroll:true});return;
+  if(name==='studyWord'&&!queue(state).some(w=>w.id===id)){render();return;}
+  selected=name==='studyWord'?id:null;revealed=false;waitingForReview=false;route='review';lastReviewNotice='';
+  resetDialog();modalOpener=null;render();window.scrollTo(0,0);focusReviewNext();return;
  }
  if(name==='allowTaskWords'){
    const result=await act({type:'allowTaskWords',showAll:id==='all'});
@@ -533,7 +589,7 @@ async function handle(action){
  if(name==='theme'||name==='sticker'){await act({type:'settings',patch:{[name==='theme'?'theme':'sticker']:id}});render();return;}
  if(name==='forest'){await act({type:'settings',patch:{theme:state.settings.theme==='forest'?'paper':'forest'}});render();return;}
  if(name==='corner'){await act({type:'settings',patch:{corner:id}});render();return;}
- if(name==='widget'){widgetSession.rotatedAt=Date.now();if(desktop)await desktop.window('toggle');else {route='widgetPreview';selected=null;revealed=false;render();}return;}
+ if(name==='widget'){widgetSession.rotatedAt=Date.now();if(desktop)await desktop.window('toggle');else {route='widgetPreview';selected=null;revealed=false;render();window.scrollTo(0,0);root.querySelector('main h1')?.focus({preventScroll:true});}return;}
  if(name==='openMain'){if(desktop)await desktop.window('main');else {route='today';selected=null;revealed=false;render();}return;}
  if(name==='widgetMenu'){widgetSession.menu=!widgetSession.menu;widgetSession.rotatedAt=Date.now();renderWidget(widgetSession.menu?'pause':'widgetMenu');return;}
  if(name==='widgetBrowse'||name==='widgetStudy'){widgetSession.browsing=name==='widgetBrowse';widgetSession.id=null;widgetSession.correction=null;widgetSession.menu=false;widgetSession.rotatedAt=Date.now();revealed=false;renderWidget();return;}
@@ -566,14 +622,14 @@ root.addEventListener('input',e=>{
     updateLibraryResults();
   }
 });
-root.addEventListener('change',async e=>{if(e.target.id==='topic'){wordLibrary.setTopic(e.target.value);updateLibraryResults();return;}if(e.target.id==='deck')wordLibrary.switchDeck();if(e.target.id==='accent'){await act({type:'settings',patch:{accent:e.target.value,voice:''}});render();return;}const map={voice:['voice',e.target.value],deck:['deck',e.target.value],display:['display',e.target.value],opacity:['opacity',Number(e.target.value)],rotate:['rotateSeconds',Number(e.target.value)],startup:['launchAtLogin',e.target.checked],'show-widget':['widget',e.target.checked],'new-limit':['newLimit',Number(e.target.value)]};if(map[e.target.id]){const [key,value]=map[e.target.id];await act({type:'settings',patch:{[key]:value}});render();}});
+root.addEventListener('change',async e=>{if(e.target.id==='topic'){wordLibrary.setTopic(e.target.value);updateLibraryResults();return;}if(e.target.id==='word-status'){wordLibrary.setStudyStatus(e.target.value);updateLibraryResults();return;}if(e.target.id==='deck'){wordLibrary.switchDeck();lastReviewNotice='';inspectId=null;inspectRevealed=false;}if(e.target.id==='accent'){await act({type:'settings',patch:{accent:e.target.value,voice:''}});render();return;}const map={voice:['voice',e.target.value],deck:['deck',e.target.value],display:['display',e.target.value],opacity:['opacity',Number(e.target.value)],rotate:['rotateSeconds',Number(e.target.value)],startup:['launchAtLogin',e.target.checked],'show-widget':['widget',e.target.checked],'new-limit':['newLimit',Number(e.target.value)]};if(map[e.target.id]){const [key,value]=map[e.target.id];await act({type:'settings',patch:{[key]:value}});render();}});
 document.addEventListener('keydown',e=>{
  if(e.key==='Escape'&&detail){e.preventDefault();closeDialog();return;}
  if(detail&&e.key==='Tab'){const els=[...document.querySelectorAll('.modal button,.modal input')].filter(x=>!x.disabled),first=els[0],last=els.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();last?.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first?.focus();}return;}
  if(detail||/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName)||e.metaKey||e.ctrlKey||e.altKey)return;
  if(isWidget||route==='widgetPreview'){widgetKeyboard(e);return;}
- if(route==='review'){if(e.code==='Space'&&document.activeElement?.closest('button,a,summary,[role="button"]'))return;if(e.code==='Space'&&!revealed){e.preventDefault();handle('flip');}else if(revealed&&/^[1-4]$/.test(e.key))handle(`rate:${e.key}`);}
- else if(route==='games'&&state.game&&!state.game.feedback&&['flight','fishing'].includes(state.game.mode)){if(['ArrowLeft','ArrowRight','Space'].includes(e.code)){e.preventDefault();if(e.code==='Space')arcade.fire();else arcade.move(e.code==='ArrowLeft'?-.1:.1);}if(e.code==='KeyP'){e.preventDefault();arcade.toggle();}}
+ if(route==='review'){if(e.code==='Space'&&document.activeElement?.closest('button,a,summary,[role="button"]'))return;if(e.code==='Space'&&!revealed&&root.querySelector('.flashcard')){e.preventDefault();handle('flip');}else if(revealed&&/^[1-4]$/.test(e.key)&&!e.repeat){e.preventDefault();handle(`rate:${e.key}`);}}
+ else if(route==='games'&&state.game&&!state.game.feedback&&['flight','fishing'].includes(state.game.mode)){if(e.code==='Space'&&document.activeElement?.closest('button,a,summary,[role="button"]'))return;if(['ArrowLeft','ArrowRight','Space'].includes(e.code)){e.preventDefault();if(e.code==='Space')arcade.fire();else arcade.move(e.code==='ArrowLeft'?-.1:.1);}if(e.code==='KeyP'){e.preventDefault();arcade.toggle();}}
  else if(route==='games'&&!state.game?.completed&&state.game&&/^[1-4]$/.test(e.key)){
    const g=state.game,id=g.questions[g.index]?.options[Number(e.key)-1];
    if(id&&g.feedback?.needsCheck)handle('check:'+id);
