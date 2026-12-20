@@ -7,7 +7,18 @@ export function createArcade({getState,getRoute,answer,toast}){
  function aimedLane(xs){let best=-1,distance=.11;xs.forEach((x,i)=>{const gap=Math.abs(x-aim);if(gap<distance){best=i;distance=gap;}});return best;}
  function paint(g){if(!stage)return;const active=!g.feedback;stage.classList.toggle('arcade-paused',paused);const overlay=stage.querySelector('.arcade-overlay');overlay.hidden=!paused||!active;const clock=document.querySelector('.arcade-clock');if(clock)clock.textContent=g.feedback?'本轮结束':paused?'已暂停':Math.ceil((1-progress)*duration(g))+' 秒';const pb=document.querySelector('[data-action="arcadePause"]');if(pb){pb.textContent=paused?'继续':'暂停';pb.disabled=!!g.feedback;}
  stage.querySelector('.arcade-player').style.left=aim*100+'%';stage.querySelector('.arcade-time-track i').style.transform=`scaleX(${1-progress})`;
- const xs=positions(g),activeLane=aimedLane(xs);xs.forEach((x,i)=>{const el=stage.querySelector(`[data-lane="${i}"]`);if(el){el.style.left=x*100+'%';el.style.top=(g.mode==='flight'?35+progress*205:95+(i%2)*68)+'px';el.classList.toggle('aimed',i===activeLane);el.classList.toggle('target-hit',!!g.feedback?.correct&&g.questions[g.index].options[i]===g.questions[g.index].id);}});
+ const xs=positions(g),activeLane=aimedLane(xs);
+ xs.forEach((x,i)=>{
+  const el=stage.querySelector(`[data-lane="${i}"]`);
+  if(!el)return;
+  el.style.left=x*100+'%';
+  // Keep targets above the player as the stage shrinks. Timing and lanes are unchanged.
+  el.style.top=g.mode==='flight'
+    ? `calc(8% + (92% - 136px) * ${progress})`
+    : `calc((100% - 130px) * ${i%2 ? .75 : .24} + ${i%2 ? 30 : 0}px)`;
+  el.classList.toggle('aimed',i===activeLane);
+  el.classList.toggle('target-hit',!!g.feedback?.correct&&g.questions[g.index].options[i]===g.questions[g.index].id);
+ });
  }
  const duration=g=>Math.max(10,18-Math.floor(g.index/3)*3);
  async function fire(){const g=current();if(!g||g.feedback||paused||shooting)return;shooting=true;const snapshot=key,positionsNow=positions(g);const lane=aimedLane(positionsNow);const target=lane<0?'__miss':g.questions[g.index].options[lane];const projectile=stage?.querySelector('.arcade-projectile');if(projectile){projectile.style.left=aim*100+'%';projectile.classList.remove('fired');void projectile.offsetWidth;projectile.classList.add('fired');}await new Promise(r=>setTimeout(r,getState().settings.reduceMotion?0:220));if(key===snapshot&&current()?.id===g.id&&current()?.index===g.index)await answer(target,false,g);shooting=false;}

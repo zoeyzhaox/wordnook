@@ -1,0 +1,249 @@
+/* Desktop shell. Keep app navigation and interactive controls out of drag regions. */
+.app-frame {
+  --rail: clamp(182px, 17.5vw, 232px);
+  --gutter: clamp(22px, 3vw, 46px);
+  --ink: #172335;
+  --muted: #5d6c7e;
+  --side: #f6f8fb;
+  --line: #e2e8ef;
+  --accent-ink: color-mix(in srgb, var(--green) 88%, #172335);
+  --wash: color-mix(in srgb, var(--soft) 40%, white);
+  font-family: -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.app-frame :is(h1,h2,h3,strong,b) { font-weight: 700; }
+.app-frame :is([lang=en],.brand small) { font-family: -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif; }
+.app-frame .sidebar {
+  width: var(--rail);
+  padding: 0 14px 20px;
+  overflow-y: auto;
+  background: var(--side);
+  border-right-color: var(--line);
+}
+.desktop .sidebar { padding-top: 30px; }
+.brand { padding: 26px 10px 32px; gap: 11px; }
+.app-mark {
+  padding: 0;
+  width: 38px;
+  height: 38px;
+  border-radius: 11px;
+  background: var(--green);
+  box-shadow: 0 2px 5px #153a6b18, inset 0 1px 1px #ffffff40;
+}
+.app-mark svg { width: 33px; }
+.brand span { font-size: 17px; font-weight: 700; }
+.brand small { margin-top: 2px; font-size: 12px; font-weight: 500; letter-spacing: .02em; }
+.brand .worn-sticker { right: 3px; top: 30px; bottom: auto; }
+.nav-item {
+  padding: 0 14px;
+  min-height: 44px;
+  margin: 4px 0;
+  gap: 13px;
+  color: #425166;
+  font-size: 14px;
+  border-radius: 10px;
+}
+.nav-item .icon { width: 20px; height: 20px; }
+.nav-item:hover { background: #e9eef5; }
+.app-frame .nav-item.active,body[data-theme] .app-frame .nav-item.active {
+  background: color-mix(in srgb, var(--green) 11%, white);
+  color: var(--accent-ink);
+  font-weight: 700;
+}
+.nav-item.active .icon { stroke-width: 2; }
+.badge { font-size: 12px; padding: 1px 7px; border-radius: 6px; background: #203b5b0c; }
+.balance,.local-status { margin: 0; gap: 9px; padding: 14px; font-size: 12px; }
+.balance { border-block: 1px solid var(--line); justify-content: flex-start; margin-bottom: 10px; }
+.balance strong { margin-left: auto; font-size: 15px; }
+.balance .icon { width: 19px; height: 19px; }
+.local-status { padding: 12px 8px 0; justify-content: center; font-size: 11px; }
+.local-status .icon { width: 15px; height: 15px; }
+.week { padding: 22px 12px; font-size: 12px; color: var(--muted); -webkit-app-region: no-drag; }
+.week > div { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+.week strong { color: var(--ink); }
+.week ol { display: flex; list-style: none; padding: 0; margin: 14px 0 0; justify-content: space-between; }
+.week li { display: grid; justify-items: center; gap: 5px; font-size: 11px; }
+.week li div { display: flex; align-items: flex-end; height: 36px; width: 10px; border-radius: 4px; background: #e3e9f1; }
+.week i { border-radius: inherit; background: var(--green); width: 100%; }
+.week .current { font-weight: 700; color: var(--green); }
+.week .current div { background: color-mix(in srgb, var(--green) 18%, white); }
+.mobile-settings,.mobile-week { display: none; }
+.app-frame main {
+  margin-left: var(--rail);
+  width: calc(100% - var(--rail));
+  padding: 0 var(--gutter) 20px;
+  min-width: 0;
+}
+.page-head {
+  padding: 0 var(--gutter);
+  margin: 0 calc(-1 * var(--gutter));
+  height: 78px;
+  gap: 12px;
+}
+.page-head :is(button,select,label) { -webkit-app-region: no-drag; }
+.page-head > div,.date,.deck-picker { display: flex; align-items: center; }
+.page-head > div:first-child { gap: 20px; }
+.page-head h1 { font-size: 20px; letter-spacing: -.02em; white-space: nowrap; }
+.page-head h1:focus { outline: none; }
+.date { gap: 7px; font-size: 13px; }
+.date .icon { width: 16px; }
+.toolbar-end { gap: 12px; }
+.app-frame main .button, .app-frame select, .app-frame .library-tools input {
+  min-height: 36px;
+  border-radius: 9px;
+  font-size: 13px;
+  border-color: #d5dce5;
+  max-width: 100%;
+  box-shadow: 0 1px 2px #14294808;
+}
+.app-frame main .button { padding: 7px 14px; font-weight: 500; }
+.app-frame main .button.primary {
+  color: white;
+  border-color: var(--green);
+  box-shadow: 0 2px 4px #1b407d13;
+}
+.app-frame main .button.primary:hover:not(:disabled) { filter: brightness(.92); }
+.app-frame .icon-button { border-radius: 9px; width: 36px; height: 36px; flex-shrink: 0; }
+.app-frame .icon-button .icon { width: 20px; height: 20px; }
+.app-frame .text-button { font-size: 13px; color: var(--accent-ink); }
+.app-frame .text-button:hover { text-decoration: underline; text-underline-offset: 4px; }
+.deck-picker { position: relative; }
+.deck-picker .icon { position: absolute; left: 12px; pointer-events: none; }
+.deck-picker .icon:last-child { left: auto; right: 10px; width: 14px; }
+.deck-picker select { appearance: none; cursor: pointer; padding: 6px 30px 6px 37px; field-sizing: content; }
+.deck-picker select:hover { background: var(--side); }
+.pill { font-size: 13px; padding: 5px 10px; border-radius: 8px; }
+.app-frame :is(.footnote,.deck-selector p,.setting-row p,.mode-tag,.reward-description p) { font-size: 12px; line-height: 1.65; }
+.app-frame .setting-row { border-color: var(--line); }
+.app-frame .settings-list h3 { font-size: 15px; }
+.app-frame .settings-list { margin-inline: auto; }
+.app-frame .settings-list select { max-width: min(100%,340px); }
+.app-frame .word-row { padding: 12px 14px; }
+.app-frame .word-row strong { font-weight: 600; }
+.app-frame .word-row > span,.modal,.setting-row > div { overflow-wrap: anywhere; min-width: 0; }
+.app-frame .table-heading,.app-frame .word-row small,.app-frame .word-row > span:last-child { font-size: 12px; }
+.app-frame .word-table { overflow: hidden; border: 1px solid var(--line); border-radius: 12px; }
+.app-frame .word-row:focus-visible { outline-offset: -3px; }
+.app-frame .word-row:last-child { border-bottom: 0; }
+.app-frame .library-tools { padding-block: 16px; }
+.app-frame .table-heading { padding: 11px 14px; }
+.app-frame .game-modes { margin-top: 6px; border-top: 0; }
+.game-modes.compact-game-modes > section { gap: 20px; padding: clamp(12px,2vh,22px) 4px; }
+.app-frame .compact-game-modes h3 { font-size: 16px; }
+.app-frame .new-mode-symbol { border-radius: 12px; }
+.app-frame .new-mode-symbol.meaning { color: var(--green); background: var(--soft); border: none; }
+.app-frame .new-mode-symbol.phrase { color: #a24e09; background: #fff2e3; border: none; }
+.app-frame .compact-game-modes .button.primary { background: white; color: var(--accent-ink); border-color: var(--line); width: 110px; }
+.app-frame .compact-game-modes .button.primary:hover:not(:disabled) { filter: none; color: white; background: var(--green); }
+.app-frame .game-rules { margin-top: 22px; }
+.app-frame .reward-heading { font-size: 16px; }
+.app-frame .wallpaper-thumb,.app-frame .desktop-stage { border-radius: 12px; }
+.desktop-stage {
+  background-image: radial-gradient(#d9dfe7 1px,transparent 1px);
+  background-size: 15px 15px;
+  background-color: var(--side);
+}
+.preview-widget { border-radius: 10px; box-shadow: 0 6px 26px #17284419,0 0 0 1px #182d4e14; }
+.modal { padding: 28px; border-radius: 14px; }
+.modal-shade { padding: 16px; }
+.modal .button { max-width: 100%; white-space: normal; }
+#toast { width: max-content; text-align: center; }
+@media (min-width:701px) and (max-width:940px) {
+  .app-frame { --rail: 158px; --gutter: 18px; }
+  .app-frame .sidebar { padding-inline: 9px; }
+  .local-status { padding-inline: 0; gap: 4px; }
+  .page-head .date { display: none; }
+  .nav-item { padding-inline: 10px; gap: 9px; }
+  .week { padding-inline: 6px; }
+  .brand { padding-inline: 7px; }
+  .brand .worn-sticker { right: -4px; }
+  .app-frame main .button { padding-inline: 10px; }
+}
+@media (max-height:660px) and (min-width:701px) {
+  .brand { padding-block: 16px 12px; }
+  .week { padding-block: 10px; }
+  .week ol { margin-top: 5px; }
+  .week li div { height: 25px; }
+  .nav-item { min-height: 38px; }
+}
+@media (max-width:700px) {
+  .app-frame { --rail: 100%; --gutter: clamp(12px,4vw,24px); --bar: calc(62px + env(safe-area-inset-bottom)); }
+  .app-frame main { margin-left: 0; width: 100%; padding-bottom: calc(var(--bar) + 22px); }
+  .app-frame .sidebar { padding: 0; border: 0; overflow: visible; background: white; }
+  .brand { padding: 10px var(--gutter) 0; gap: 9px; }
+  .brand span { display: flex; align-items: baseline; gap: 7px; font-size: 16px; }
+  .brand small { margin: 0; }
+  .brand .worn-sticker { position: static; }
+  .app-mark { width: 30px; height: 30px; border-radius: 8px; }
+  .app-mark svg { width: 27px; }
+  .brand .mobile-settings { display: inline-flex; margin-left: auto; width: 40px; height: 40px; }
+  .mobile-settings[aria-current=page] { background: var(--soft); color: var(--green); }
+  .sidebar nav {
+    position: fixed;
+    inset: auto 0 0;
+    z-index: 12;
+    display: grid;
+    grid-template-columns: repeat(5,1fr);
+    height: var(--bar);
+    padding: 4px 6px calc(4px + env(safe-area-inset-bottom));
+    gap: 3px;
+    border-top: 1px solid var(--line);
+    background: white;
+    overflow: visible;
+    box-shadow: 0 -2px 12px #0b326008;
+  }
+  .nav-item { justify-content: center; flex-direction: column; gap: 3px; padding: 2px; margin: 0; font-size: 12px; }
+  .nav-item .icon { width: 21px; height: 21px; }
+  .mobile-week { display: block; }
+  .page-head { height: 58px; gap: 6px; }
+  .page-head h1 { font-size: 17px; }
+  .page-head .date,.deck-picker .icon:first-child { display: none; }
+  .toolbar-end { gap: 6px; min-width: 0; }
+  .app-frame .toolbar-end .button,.app-frame .deck-picker select { font-size: 12px; padding-inline: 9px; }
+  .app-frame .deck-picker select { padding-right: 24px; max-width: 135px; }
+  .deck-picker .icon:last-child { right: 6px; }
+  .app-frame .toolbar-end .button { gap: 5px; }
+  .app-frame main .button { padding-inline: 11px; min-height: 38px; }
+  .app-frame main .toolbar-end .button { padding-inline: 8px; }
+  .app-frame .library-tools { display: grid; grid-template-columns: 1fr 1fr; }
+  .app-frame .library-tools input { grid-column: 1/-1; font-size: 16px; }
+  .app-frame .library-tools select { min-width: 0; }
+  .app-frame .word-row,.app-frame .table-heading {
+    grid-template-columns: minmax(0,1fr) minmax(0,1.35fr) minmax(55px,.75fr);
+    gap: 8px; padding-inline: 9px;
+  }
+  .app-frame .word-row > strong { font-size: 14px; }
+  .app-frame .word-row small { font-size: 12px; }
+  .app-frame .setting-row,.app-frame .reward-list > section { gap: 12px; }
+  .app-frame .settings-list select { max-width: 100%; }
+  .app-frame .wallpaper-catalog { grid-template-columns: 1fr; }
+  .reward-account { align-items: center; gap: 20px; padding-block: 20px; }
+  .reward-account > div { flex-shrink: 0; }
+  .reward-account p { padding: 0; }
+  .app-frame .reward-list > section { display: grid; grid-template-columns: auto minmax(0,1fr); align-items: center; padding-block: 18px; }
+  .reward-list > section .button { grid-column: 2; justify-self: start; }
+  .reward-description { min-width: 0; }
+  .reward-description h3 { margin-bottom: 4px; }
+  .reward-list .palette-chip,.reward-list .sticker-sample,.reward-list .reward-ticket { width: 62px; }
+  .app-frame .reward-heading small { margin-left: 7px; }
+  .game-modes.compact-game-modes > section { grid-template-columns: 43px minmax(0,1fr) auto; gap: 10px; padding-inline: 0; }
+  .app-frame .compact-game-modes .button.primary { width: auto; font-size: 12px; padding-inline: 9px; }
+  .app-frame .compact-game-modes h3 { font-size: 14px; }
+  .app-frame .mode-description p,.app-frame .mode-tag { font-size: 12px; }
+  .app-frame .desktop-stage { height: clamp(150px,calc(100dvh - var(--bar) - 310px),560px); }
+  .widget-presets { gap: 5px; }
+  .app-frame .widget-presets .button { padding-inline: 8px; }
+  .preview-controls p { font-size: 11px; }
+  .corners button { padding-block: 7px; }
+  #toast { bottom: calc(74px + env(safe-area-inset-bottom)); }
+  .widget-mode #toast { bottom: 8px; }
+  html:has(.app-frame) { scroll-padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
+}
+@media (max-width:365px) {
+  .app-frame .deck-picker select { max-width: 99px; }
+  .toolbar-end [data-action=widget] svg { display: none; }
+  .app-frame .widget-presets > span { width: 100%; }
+  .app-frame .desktop-stage { height: clamp(145px,calc(100dvh - var(--bar) - 340px),480px); }
+  .modal { padding: 22px 16px; }
+}

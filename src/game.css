@@ -13,3 +13,43 @@
 .mistake-review li span{font-size:13px}
 @media(max-width:700px){.game-modes.compact-game-modes>section{grid-template-columns:40px minmax(0,1fr) auto;gap:8px}.compact-game-modes .new-mode-symbol{width:40px;height:42px;font-size:12px}.game-modes.compact-game-modes .button{margin:0;padding:6px}}
 .compact-game-modes .new-mode-symbol svg{max-width:90%;height:auto}
+
+/* Keep the timer, target and controls together, including on short windows. */
+.game-question,.feedback,.arcade-dashboard strong,.mistake-review li { min-width: 0; overflow-wrap: anywhere; }
+.game-question .choice { border-radius: 10px; }
+.spelling-rounds,.finish-actions,.memory-status { flex-wrap: wrap; }
+.arcade-stage { height: clamp(215px,calc(100dvh - 390px),355px); }
+.arcade-target,.pond .arcade-target { line-height: 1.35; }
+.game-question input { font-size: 16px; border-radius: 8px; }
+@media (max-width:700px) {
+  .app-frame .game-top { margin: 13px auto 6px; gap: 6px; }
+  .app-frame .trail-dots span { width: 22px; font-size: 11px; }
+  .app-frame .hearts { letter-spacing: 1px; gap: 4px; }
+  .game-question { margin-block: 0; padding-block: 6px; }
+  .game-question h2 { font-size: 32px; margin-block: 12px 5px; }
+  .game-question > p { margin-bottom: 16px; }
+  .game-question .choice { font-size: 14px; padding: 12px; min-height: 46px; }
+  .game-question .choices { gap: 8px; }
+  .game-question .spelling-rounds { margin: 12px 0; gap: 6px; }
+  .game-question .spelling-rounds span { padding: 4px 6px; }
+  .game-question h2.phrase-question { font-size: 24px; }
+  .arcade-question .arcade-dashboard { gap: 8px; margin: 8px 0; padding: 6px 9px; border-radius: 9px; }
+  .arcade-dashboard > span:first-child { display: none; }
+  .arcade-clock { min-width: 48px; }
+  .arcade-stage { height: clamp(212px,calc(100dvh - var(--bar) - 338px),355px); }
+  .arcade-stage .arcade-target { font: 12px/1.3 Arial,sans-serif; padding: 10px 2px; }
+  .arcade-stage.pond .arcade-target { padding: 13px 3px; border-radius: 30%; }
+  .arcade-controls { display: grid; grid-template-columns: 1fr 1.35fr 1fr; gap: 6px; margin: 10px 0 0; }
+  .app-frame main .arcade-controls .button { min-height: 42px; padding-inline: 4px; }
+  .arcade-controls > span { grid-column: 1/-1; margin: 0; text-align: center; font-size: 12px; }
+  .memory-status { margin: 14px 0 6px; gap: 6px; }
+  .memory-front { font-size: 12px; padding: 3px; }
+  .memory-board { gap: 5px; }
+}
+@media (max-width:365px) {
+  .page-head:has([data-action=motion]) .pill { display: none; }
+  .arcade-question .arcade-dashboard strong { font-size: 14px; }
+  .app-frame .trail-dots span { width: 20px; }
+  .app-frame .game-top { margin-top: 8px; }
+  .arcade-stage { height: clamp(200px,calc(100dvh - var(--bar) - 350px),355px); }
+}
