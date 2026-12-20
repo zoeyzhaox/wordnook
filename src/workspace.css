@@ -138,13 +138,7 @@
 .app-frame .compact-game-modes .button.primary:hover:not(:disabled) { filter: none; color: white; background: var(--green); }
 .app-frame .game-rules { margin-top: 22px; }
 .app-frame .reward-heading { font-size: 16px; }
-.app-frame .wallpaper-thumb,.app-frame .desktop-stage { border-radius: 12px; }
-.desktop-stage {
-  background-image: radial-gradient(#d9dfe7 1px,transparent 1px);
-  background-size: 15px 15px;
-  background-color: var(--side);
-}
-.preview-widget { border-radius: 10px; box-shadow: 0 6px 26px #17284419,0 0 0 1px #182d4e14; }
+.app-frame .wallpaper-thumb { border-radius: 12px; }
 .modal { padding: 28px; border-radius: 14px; }
 .modal-shade { padding: 16px; }
 .modal .button { max-width: 100%; white-space: normal; }
@@ -231,10 +225,6 @@
   .app-frame .compact-game-modes .button.primary { width: auto; font-size: 12px; padding-inline: 9px; }
   .app-frame .compact-game-modes h3 { font-size: 14px; }
   .app-frame .mode-description p,.app-frame .mode-tag { font-size: 12px; }
-  .app-frame .desktop-stage { height: clamp(150px,calc(100dvh - var(--bar) - 310px),560px); }
-  .widget-presets { gap: 5px; }
-  .app-frame .widget-presets .button { padding-inline: 8px; }
-  .preview-controls p { font-size: 11px; }
   .corners button { padding-block: 7px; }
   #toast { bottom: calc(74px + env(safe-area-inset-bottom)); }
   .widget-mode #toast { bottom: 8px; }
@@ -243,7 +233,5 @@
 @media (max-width:365px) {
   .app-frame .deck-picker select { max-width: 99px; }
   .toolbar-end [data-action=widget] svg { display: none; }
-  .app-frame .widget-presets > span { width: 100%; }
-  .app-frame .desktop-stage { height: clamp(145px,calc(100dvh - var(--bar) - 340px),480px); }
   .modal { padding: 22px 16px; }
 }

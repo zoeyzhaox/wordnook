@@ -2,7 +2,7 @@ import {showStartupRecovery} from './startup-recovery.js';
 import './style.css';
 import './library.css';
 import {createLibraryView} from './library-view.js';
-import './widget-controls.css';
+import {createPlacement,handles,cornerPosition} from './widget-placement.js';
 import {version as buildVersion} from '../package.json';
 import {runtimeLabel} from './runtime-info.js';
 import {wallpaperSvg,wallpaperPng} from './wallpapers.js';
@@ -10,14 +10,16 @@ import {gameViews} from './game-ui.js';
 import {createArcade} from './arcade.js';
 import './workspace.css';
 import './study.css';
+import './widget-controls.css';
 import {THEMES,STICKERS,WALLPAPERS} from './rewards.js';
 import {initialState,transition,validateState,wordsFor,deckWords,queue,stats,intervals,dayKey,dailyProgress,currentNewLimit,blockedTaskIds} from './core.js';
 
-const root=document.querySelector('#app'),isWidget=new URLSearchParams(location.search).get('mode')==='widget';
+const root=document.querySelector('#app'),mode=new URLSearchParams(location.search).get('mode');
+const isWidget=mode==='widget';
 const desktop=window.desktop;
-const widgetSession = {deck:null,id:null,browsing:false,correction:null,menu:false,hiddenUntil:0,rotatedAt:Date.now()};
-let previewSize=null,previewResizeInProgress=false;
-let state,inspectId=null,route=window.WORDNOOK_PREVIEW?'widgetPreview':(window.WORDNOOK_ROUTE||'today'),selected=null,revealed=false,detail=null,busy=false,toastTimer,paused=false,displayList=[],restoreFile=null;
+const widgetSession = {revealed:false,deck:null,id:null,browsing:false,correction:null,menu:false,hiddenUntil:0,rotatedAt:Date.now()};
+let floating=false;
+let state,inspectId=null,route=(mode==='preview'||window.WORDNOOK_PREVIEW)?'widgetPreview':(window.WORDNOOK_ROUTE||'today'),selected=null,revealed=false,detail=null,busy=false,toastTimer,paused=false,displayList=[],restoreFile=null;
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const icons={today:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>',cards:'<rect x="6" y="3" width="14" height="18" rx="2"/><path d="M3 6v12M10 8h6m-6 4h4"/>',game:'<path d="M7 7h10c3 0 5 9 3 11-2 2-4-2-5-2H9c-1 0-3 4-5 2C2 16 4 7 7 7Z"/><path d="M7 10v5m-2.5-2.5h5m6.5-1h.01m2 3h.01"/>',book:'<path d="M12 5v16M3 4c4-1 6 0 9 1 3-1 5-2 9-1v15c-4-1-6 0-9 2-3-2-5-3-9-2Z"/>',gift:'<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v9h14v-9M12 8v13M12 8C2 8 7 0 12 8c5-8 10 0 0 0Z"/>',settings:'<circle cx="12" cy="12" r="3"/><path d="m9 3 6 0 1 3 3 1 2 5-2 5-3 1-1 3H9l-1-3-3-1-2-5 2-5 3-1Z"/>',sound:'<path d="m3 9 4 0 5-4v14l-5-4H3Zm13-2c3 3 3 7 0 10m3-13c5 5 5 11 0 16"/>',arrow:'<path d="M4 12h15m-6-6 6 6-6 6"/>',leaf:'<path d="M20 3C7 1 1 8 5 15s17 2 15-12ZM5 20 16 8"/>',pin:'<path d="m8 3 8 0-1 6 4 4H5l4-4-1-6Zm4 10v8"/>',star:'<path d="m12 3 3 6 6 1-4.5 4.5 1 6-5.5-3-5.5 3 1-6L3 10l6-1Z"/>',close:'<path d="m6 6 12 12M6 18 18 6"/>',check:'<path d="m5 12 4 4 10-10"/>'};
 Object.assign(icons,{
@@ -128,7 +130,57 @@ function chosenVoice(){const voices=englishVoices();return voices.find(v=>v.voic
 function speak(text){if(!('speechSynthesis'in window)){toast('当前设备没有语音服务');return;}const voice=chosenVoice();if(!voice){toast('尚未检测到英语声音，请在系统设置中安装后刷新声音列表');return;}speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang=voice.lang;u.voice=voice;u.rate=0.88;u.onerror=e=>{if(!['interrupted','canceled'].includes(e.error))toast('语音不可用，请检查系统声音及音量');};speechSynthesis.speak(u);}
 function stickerSvg(id){const paths={stamp:'<rect x="7" y="7" width="50" height="50" rx="3"/><rect x="11" y="11" width="42" height="42" rx="1"/><path d="m20 30 8 8 16-16M20 47h24"/>',ticket:'<path d="M5 16h54v9a7 7 0 0 0 0 14v9H5v-9a7 7 0 0 0 0-14Z"/><path stroke-dasharray="2 3" d="M44 17v30"/><path d="M17 26h18m-18 6h12m-12 6h15"/>',pixel:'<path stroke-linejoin="miter" d="M8 17h18v5h12v-5h18v32H38v5H26v-5H8ZM32 23v26M14 25h9m-9 8h9m18-8h9m-9 8h9"/>'};return `<svg class="sticker-art" viewBox="0 0 64 64" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">${paths[id]||''}</svg>`;}
 function wornSticker(){return state.settings.sticker!=='none'?`<span class="worn-sticker" title="${esc(STICKERS.find(x=>x.id===state.settings.sticker)?.name)}">${stickerSvg(state.settings.sticker)}</span>`:'';}
-function previewView(){const w=previewSize?.width||state.settings.widgetWidth,h=previewSize?.height||state.settings.widgetHeight;return `${head('','悬浮窗预览','',btn('nav:today','返回今日','button subtle'))}<div class="preview-controls"><p>拖动右下角调整大小。小窗获得焦点后可用 ← / → 换词。</p><div class="corners">${[['top-left','左上'],['top-right','右上'],['bottom-left','左下'],['bottom-right','右下']].map(([v,t])=>btn('corner:'+v,t,state.settings.corner===v?'selected':'','aria-pressed="'+(state.settings.corner===v)+'"')).join('')}</div></div><div class="widget-presets">${btn('widgetSize:220:120','极简','button subtle')}${btn('widgetSize:280:230','释义','button subtle')}${btn('widgetSize:380:480','完整','button subtle')}<span>跟随系统明暗 · <output id="widget-dimensions">${w} × ${h}</output></span></div><p class="widget-preview-notice">预览中的「会」「不会」和详细评分均计入今日学习。</p><div class="desktop-stage" data-corner="${state.settings.corner}"><div class="preview-widget" tabindex="0" aria-label="可调整大小的悬浮窗" style="width:${w}px;height:${h}px;opacity:${state.settings.opacity}">${widgetView()}</div></div><p class="footnote">极简显示英文、快速评分和更多操作。放大后可看中文、搭配、例句和详细评分。</p>`;}
+// Geometry updates can arrive in rapid succession. Use the browser's existing
+// storage lock directly so they never block a rating or discard a second move.
+const placement = createPlacement(root, () => state.settings, async patch => {
+  const action = {type:'settings',patch};
+  if (desktop) return act(action);
+  try {
+    const next = await actLocal(action);
+    if (next.state.revision >= state.revision) state = next.state;
+  } catch (error) { toast(error.message); }
+});
+const corners = [['top-left','左上'],['top-right','右上'],['bottom-left','左下'],['bottom-right','右下']];
+
+function cornerButtons(compact=false) {
+  const p = state.settings;
+  return corners.map(([corner,label]) => {
+    const pos = cornerPosition(corner);
+    const active = desktop ? p.widgetX === null && p.corner === corner :
+      p.previewX === pos.previewX && p.previewY === pos.previewY;
+    return btn('corner:'+corner,compact ? '<i></i>' : label,active?'selected':'',
+      `aria-label="${label}" title="${label}" aria-pressed="${active}"`);
+  }).join('');
+}
+
+function previewFrame() {
+  return `<div class="desktop-stage${floating?' floating-layer':''}" data-corner="${state.settings.corner}">
+    <div class="preview-widget" aria-label="可移动并调整大小的悬浮窗" style="opacity:${state.settings.opacity}">
+      ${widgetView()}${handles}
+    </div>
+  </div>`;
+}
+
+function previewView() {
+  const tools = btn('nav:today','返回今日','button subtle')+
+    btn('floatWidget',icon('widget')+'悬浮到页面','button primary','title="让小窗跟着你切换页面"');
+  return `${head('','悬浮窗预览','',tools)}
+    <div class="preview-controls">
+      <div class="widget-presets" role="group" aria-label="常用尺寸">
+        ${btn('widgetSize:220:120','极简') + btn('widgetSize:280:230','释义') + btn('widgetSize:380:480','完整')}
+      </div>
+      <output id="widget-dimensions" aria-label="当前尺寸"></output>
+      <div class="placement-tools" role="group" aria-label="快速移动">
+        ${btn('centerWidget','居中','text-button')}<div class="corners">${cornerButtons(true)}</div>
+      </div>
+    </div>
+    <div class="preview-notes">
+      <p>拖动顶部移动，拉动边缘或四角缩放。</p>
+      <p class="widget-preview-notice">在这里评分也计入今日学习。</p>
+    </div>
+    ${previewFrame()}
+    <p class="placement-help">位置和大小自动保存。选中小窗后，← → 换词，Shift + 方向键移动，Shift + Alt + 方向键缩放。</p>`;
+}
 function voiceSettings(){const vs=englishVoices(),v=chosenVoice();return `<section><h3>英语发音</h3><div class="setting-row"><div><strong>${v?'检测到 '+vs.length+' 个英语声音':'尚未检测到英语声音'}</strong><p>使用设备语音服务，应用未内置录音或独立语音包。${v?(v.localService?'当前为本地声音，可离线使用。':'当前为在线声音，可能需要联网。'):'可在 Mac 系统设置 → 辅助功能 → 朗读与语音（部分版本为朗读内容）中管理和下载声音。'}</p></div>${btn('refreshVoices','刷新声音列表','button subtle')}</div><div class="setting-row"><label for="accent">优先口音</label><select id="accent"><option value="en-US" ${state.settings.accent==='en-US'?'selected':''}>美式英语</option><option value="en-GB" ${state.settings.accent==='en-GB'?'selected':''}>英式英语</option></select></div><div class="setting-row"><label for="voice">使用声音</label><select id="voice"><option value="">自动选择</option>${vs.map(v=>`<option value="${esc(v.voiceURI)}" ${state.settings.voice===v.voiceURI?'selected':''}>${esc(v.name)} · ${esc(v.lang)} · ${v.localService?'本地':'在线'}</option>`).join('')}</select></div><div class="setting-row"><p>当前：${v?esc(v.name)+' · '+esc(v.lang):'无可用声音'}。选择口音后会重新自动匹配声音。</p>${btn('testVoice','试听英语发音','button subtle',!v?'disabled':'')}</div></section>`;}
 
 function weekView(){
@@ -402,12 +454,13 @@ function rewards(){
  const estimate=shortfall?`还差 ${shortfall} 分。按每日学习 6 分计算约需 ${Math.ceil(shortfall/6)} 天，每天再完成两局合格游戏最快 ${Math.ceil(shortfall/10)} 天。`:'当前余额已足够兑换一张壁纸。';
  return `${head('','奖励')}<div class="reward-account"><div><span>可用积分</span><strong>${state.coins}</strong></div><p>每日学习任务 +6 · 前两局合格游戏各 +2 · 每天最多 10 分</p></div><div class="reward-list"><section><div class="reward-ticket" aria-hidden="true">+2<small>机会</small></div><div class="reward-description"><h3>复活券</h3><p>游戏机会用完后恢复 2 次。已持有 ${state.tickets} 张。</p></div>${btn('buyTicket','8 积分 · 兑换','button primary',state.coins<8?'disabled':'')}</section></div><h2 class="reward-heading">壁纸 <small>100 分 / 张</small></h2><p class="footnote">${estimate} 壁纸可下载为 4K PNG。</p><div class="wallpaper-catalog">${WALLPAPERS.map(t=>{const owned=state.unlocks.includes('wallpaper-'+t.id);return `<section><div class="wallpaper-thumb">${wallpaperSvg(t.id,640,360)}</div><div><h3>${t.name}</h3>${owned?btn('wallpaper:'+t.id,'下载 4K 壁纸','button subtle'):btn('purchase:wallpaper-'+t.id,'100 积分 · 解锁','button subtle',state.coins<100?'disabled':'')}</div></section>`;}).join('')}</div><h2 class="reward-heading">配色 <small>只改变强调色，保留中性背景</small></h2><div class="reward-list compact">${THEMES.map(t=>{const owned=t.price===0||state.unlocks.includes(t.id),active=state.settings.theme===t.id;return `<section><div class="palette-chip" style="--chip:${t.color};--chip-soft:${t.soft}"><i></i><i></i><i></i></div><div class="reward-description"><h3>${t.name}</h3><p>${t.price===0?'默认可用':owned?'已永久解锁':t.price+' 积分 · 永久解锁'}</p></div>${owned?btn('theme:'+t.id,active?'使用中':'使用'+t.name,'button subtle',active?'disabled':''):btn('purchase:'+t.id,t.price+' 积分 · 解锁','button subtle',state.coins<t.price?'disabled':'')}</section>`;}).join('')}</div><h2 class="reward-heading">贴纸 <small>显示在侧栏和悬浮窗，随时可以取下</small></h2><div class="reward-list compact">${STICKERS.map(t=>{const owned=state.unlocks.includes('sticker-'+t.id),active=state.settings.sticker===t.id;return `<section><div class="sticker-sample">${stickerSvg(t.id)}</div><div class="reward-description"><h3>${t.name}</h3><p>${t.description}</p></div>${owned?btn('sticker:'+(active?'none':t.id),active?'取下贴纸':'贴上'+t.name,'button subtle'):btn('purchase:sticker-'+t.id,t.price+' 积分 · 解锁','button subtle',state.coins<t.price?'disabled':'')}</section>`;}).join('')}</div>`;}
 
-function settings(){const p=state.settings;return `${head('MAKE YOURSELF AT HOME','让它待在舒服的位置。','设置会自动保存。悬浮窗只在你需要时出现。')}<div class="settings-list">${voiceSettings()}<section><h3>桌面小窗</h3><div class="setting-row"><div><strong>跟随系统颜色 · 自由缩放</strong><p>拖动小窗边缘调整大小，尺寸自动保存。最小 200 × 112，逐步显示释义、搭配和例句；左右方向键切换。</p></div>${btn('widget',desktop?'显示 / 隐藏小窗':'预览悬浮窗','button subtle')}</div><div class="setting-row"><div><strong>悬浮位置</strong><p>按所选屏幕的可用区域贴边，避开菜单栏与 Dock。</p></div><div class="corners">${[['top-left','左上'],['top-right','右上'],['bottom-left','左下'],['bottom-right','右下']].map(([v,t])=>btn(`corner:${v}`,t,p.corner===v?'selected':'','aria-pressed="'+(p.corner===v)+'"')).join('')}</div></div><div class="setting-row"><label for="display">显示器</label><select id="display" ${!desktop?'disabled':''}><option value="primary">主显示器</option>${displayList.map(d=>`<option value="${esc(d.id)}" ${p.display===d.id?'selected':''}>${esc(d.label)}</option>`).join('')}</select></div><div class="setting-row"><label for="opacity">不透明度 <span>${Math.round(p.opacity*100)}%</span></label><input id="opacity" type="range" min="0.65" max="1" step="0.05" value="${p.opacity}"></div><div class="setting-row"><label for="rotate">自动换词间隔<p>鼠标停留、正在回忆时暂停；自动换词不计入学习。</p></label><select id="rotate">${[30,60,120,300].map(v=>`<option value="${v}" ${p.rotateSeconds===v?'selected':''}>${v<60?v+' 秒':v/60+' 分钟'}</option>`).join('')}</select></div><div class="setting-row"><label for="startup">登录 Mac 后自动开启<p>安装版生效，启动时仅显示小窗。</p></label><input type="checkbox" role="switch" id="startup" ${p.launchAtLogin?'checked':''} ${!desktop?'disabled':''}></div><div class="setting-row"><label for="show-widget">显示悬浮窗</label><input type="checkbox" role="switch" id="show-widget" ${p.widget?'checked':''} ${!desktop?'disabled':''}></div></section><section><h3>学习节奏</h3><div class="setting-row"><label for="new-limit">每天最多几个新词？<p>到期复习不受新词数量限制。${currentNewLimit(state)!==p.newLimit?'今日仍为 '+currentNewLimit(state)+' 个，新上限 '+p.newLimit+' 个从明天起生效。':''}</p></label><select id="new-limit">${[5,10,15,20,30,50,...(![5,10,15,20,30,50].includes(p.newLimit)?[p.newLimit]:[])].map(v=>`<option value="${v}" ${p.newLimit===v?'selected':''}>${v} 个</option>`).join('')}</select></div><div class="setting-row"><div><strong>间隔重复</strong><p>采用 FSRS 间隔重复，目标记忆保持率 90%。这是调度目标，并非学习效果保证。</p></div><span class="pill">已启用</span></div></section><section><h3>数据管理</h3><div class="setting-row"><div><strong>词库与学习记录</strong><p>无需账户，离线可用。备份包含学习进度、收藏和奖励。</p></div><div class="button-row">${btn('export','导出备份','button subtle')}${btn('restore','恢复备份','button subtle')}</div></div><div class="setting-row"><div><strong>导入自己的词表</strong><p>支持 JSON、CSV。包含释义、常用搭配及中英例句。</p></div>${btn('template','下载词表模板','button subtle')}</div></section></div><p class="footnote">拾词 v${esc(buildVersion)} · ${esc(runtimeLabel(desktop?.runtime))}。英语发音使用系统语音，离线发音需已安装本地英语声音。</p>`;}
+function settings(){const p=state.settings;return `${head('MAKE YOURSELF AT HOME','让它待在舒服的位置。','设置会自动保存。悬浮窗只在你需要时出现。')}<div class="settings-list">${voiceSettings()}<section><h3>桌面小窗</h3><div class="setting-row"><div><strong>自由移动与缩放</strong><p>拖动顶部移动小窗，拉动边缘调整大小。位置和大小自动保存，最小 200 × 112。</p></div>${btn('widget',desktop?'显示 / 隐藏小窗':'预览悬浮窗','button subtle')}</div><div class="setting-row"><div><strong>快速定位</strong><p>点一下移到角落，之后仍能自由拖动。</p></div><div class="corners">${cornerButtons()}</div></div><div class="setting-row"><label for="display">显示器</label><select id="display" ${!desktop?'disabled':''}><option value="primary">主显示器</option>${displayList.map(d=>`<option value="${esc(d.id)}" ${p.display===d.id?'selected':''}>${esc(d.label)}</option>`).join('')}</select></div><div class="setting-row"><label for="opacity">不透明度 <span>${Math.round(p.opacity*100)}%</span></label><input id="opacity" type="range" min="0.65" max="1" step="0.05" value="${p.opacity}"></div><div class="setting-row"><label for="rotate">自动换词间隔<p>鼠标停留、正在回忆时暂停；自动换词不计入学习。</p></label><select id="rotate">${[30,60,120,300].map(v=>`<option value="${v}" ${p.rotateSeconds===v?'selected':''}>${v<60?v+' 秒':v/60+' 分钟'}</option>`).join('')}</select></div><div class="setting-row"><label for="startup">登录 Mac 后自动开启<p>安装版生效，启动时仅显示小窗。</p></label><input type="checkbox" role="switch" id="startup" ${p.launchAtLogin?'checked':''} ${!desktop?'disabled':''}></div><div class="setting-row"><label for="show-widget">显示悬浮窗</label><input type="checkbox" role="switch" id="show-widget" ${p.widget?'checked':''} ${!desktop?'disabled':''}></div></section><section><h3>学习节奏</h3><div class="setting-row"><label for="new-limit">每天最多几个新词？<p>到期复习不受新词数量限制。${currentNewLimit(state)!==p.newLimit?'今日仍为 '+currentNewLimit(state)+' 个，新上限 '+p.newLimit+' 个从明天起生效。':''}</p></label><select id="new-limit">${[5,10,15,20,30,50,...(![5,10,15,20,30,50].includes(p.newLimit)?[p.newLimit]:[])].map(v=>`<option value="${v}" ${p.newLimit===v?'selected':''}>${v} 个</option>`).join('')}</select></div><div class="setting-row"><div><strong>间隔重复</strong><p>采用 FSRS 间隔重复，目标记忆保持率 90%。这是调度目标，并非学习效果保证。</p></div><span class="pill">已启用</span></div></section><section><h3>数据管理</h3><div class="setting-row"><div><strong>词库与学习记录</strong><p>无需账户，离线可用。备份包含学习进度、收藏和奖励。</p></div><div class="button-row">${btn('export','导出备份','button subtle')}${btn('restore','恢复备份','button subtle')}</div></div><div class="setting-row"><div><strong>导入自己的词表</strong><p>支持 JSON、CSV。包含释义、常用搭配及中英例句。</p></div>${btn('template','下载词表模板','button subtle')}</div></section></div><p class="footnote">拾词 v${esc(buildVersion)} · ${esc(runtimeLabel(desktop?.runtime))}。英语发音使用系统语音，离线发音需已安装本地英语声音。</p>`;}
 function widgetWords() {
   const deck = state.settings.deck;
   if (widgetSession.deck !== deck) {
     widgetSession.deck = deck;
     widgetSession.id = null;
+    widgetSession.revealed = false;
     widgetSession.browsing = false;
     widgetSession.correction = null;
     widgetSession.menu = false;
@@ -417,14 +470,39 @@ function widgetWords() {
 
 function widgetWord(words = widgetWords()) {
   const word = words.find(item => item.id === widgetSession.id) || words[0];
+  if (widgetSession.id !== word?.id) widgetSession.revealed = false;
   widgetSession.id = word?.id || null;
   return word;
+}
+
+function widgetHeader(menu=true) {
+  const action = floating ? 'closeFloat' : 'openMain';
+  const label = floating ? '关闭悬浮窗' : '打开主窗口';
+  return `<header class="widget-drag" title="按住拖动小窗">
+    <span class="widget-brand">${icon('book')}拾词</span>
+    <span class="widget-grip" aria-hidden="true"></span>
+    <div>
+      ${menu?widgetMore():''}
+      ${btn(action, floating?icon('close'):icon('arrow'), 'widget-open', `aria-label="${label}" title="${label}"`)}
+    </div>
+  </header>`;
+}
+
+// Small landscape drawn in the window's own palette. The moon replaces the sun in dark mode.
+function vignette() {
+  return `<svg class="widget-hills" viewBox="0 0 144 84" aria-hidden="true">
+    <circle class="widget-sun" cx="98" cy="32" r="15" fill="#ffc578"/>
+    <path class="widget-moon" d="M100 17a15 15 0 1 0 15 21 16 16 0 0 1-15-21" fill="#ffe2ae"/>
+    <path fill="var(--far-hill)" d="M5 74Q28 69 55 50Q67 41 77 45L95 50Q104 51 127 35Q137 28 144 28V84H5Z"/>
+    <path fill="var(--mid-hill)" d="M0 82Q38 57 65 60C86 62 96 39 116 47Q138 56 144 51V84H0Z"/>
+    <path fill="var(--near-hill)" d="M43 84Q64 66 81 68C109 71 124 56 144 42V84Z"/>
+    <path d="M39 31q4-1 7 3 0-4 6-6M61 20q3-1 5 2 1-4 5-4" stroke="currentColor" stroke-linecap="round" stroke-width="1.6" fill="none"/>
+  </svg>`;
 }
 
 function widgetMore() {
   return btn('widgetMenu', '⋯', 'widget-more', 'aria-label="更多小窗操作" aria-expanded="' + widgetSession.menu + '"');
 }
-
 function widgetActions() {
   return `<div class="widget-actions" aria-label="小窗操作">
     ${btn('pause', paused ? '继续自动换词' : '暂停自动换词', 'text-button')}
@@ -437,7 +515,7 @@ function widgetActions() {
 function widgetView() {
   const words = widgetWords();
   if (widgetSession.hiddenUntil > Date.now()) {
-    return `<div class="widget-viewport"><div class="widget-shell widget-message"><strong>小窗已暂隐 15 分钟</strong>${btn('widgetWake', '立即恢复', 'button subtle')}</div></div>`;
+    return `<div class="widget-viewport"><div class="widget-shell widget-message" tabindex="0">${widgetHeader(false)}<strong>小窗已暂隐 15 分钟</strong>${btn('widgetWake', '立即恢复', 'button subtle')}</div></div>`;
   }
   const correction = widgetSession.correction;
   const word = correction?.word || widgetWord(words);
@@ -446,7 +524,7 @@ function widgetView() {
     const day = dailyProgress(state);
     const done = !day.target || day.done !== day.target ? `本轮结束 · 今日达标 ${day.done}/${day.target}` : `今日 ${day.done} 词已完成`;
     const empty = !deck.length;
-    return `<div class="widget-viewport"><div class="widget-shell widget-message" tabindex="0">
+    return `<div class="widget-viewport"><div class="widget-shell widget-message" tabindex="0">${widgetHeader(false)}
       <strong>${empty ? '当前词库为空' : done}</strong>${empty ? btn('openMain', '打开主窗口', 'button subtle') : btn('widgetBrowse', '随便看看', 'button subtle')}
     </div></div>`;
   }
@@ -459,27 +537,28 @@ function widgetView() {
   } else if (browse) {
     footer = `<div class="widget-browse-actions">${btn('widgetStudy', '回到学习', 'text-button')}${btn('skip', '下一词 →', 'text-button')}</div>`;
   } else {
-    const advanced = revealed
+    const advanced = widgetSession.revealed
       ? `<div class="widget-ratings">${['忘记', '费劲', '记得', '轻松'].map((label, i) => btn('rate:' + (i + 1), label, 'rating-' + (i + 1))).join('')}</div>`
       : btn('flip', '详细评分', 'text-button');
-    footer = `<div class="widget-binary">${btn('widgetKnow:1', '✕ <span>不会</span>', 'widget-no', 'aria-label="不会" title="不会：记录为忘记"')}${btn('widgetKnow:3', '✓ <span>会</span>', 'widget-yes', 'aria-label="会" title="会：记录为记得"')}</div>
+    footer = `<div class="widget-binary">${btn('widgetKnow:1', icon('close')+'<span>不会</span>', 'widget-no', 'aria-label="不会" title="不会：记录为忘记"')}${btn('widgetKnow:3', icon('check')+'<span>会</span>', 'widget-yes', 'aria-label="会" title="会：记录为记得"')}</div>
       <div class="widget-advanced">${advanced}</div>
       <div class="widget-bottom">${btn('previous', '← 上一个', 'text-button')}<span>${index + 1} / ${words.length}</span>${btn('skip', '下一个 →', 'text-button')}</div>`;
   }
   return `<div class="widget-viewport"><div class="widget-shell ${correction ? 'widget-correction' : ''}" tabindex="0" aria-label="单词小窗，左右方向键切换">
-    <div class="mini-drag" title="拖动此处移动窗口"></div>${widgetMore()}
-    <header class="widget-drag"><span>${icon('cards')} 拾词</span><div>${btn('openMain', '↗', 'icon-button', 'aria-label="打开主窗口"')}</div></header>
+    ${widgetHeader()}
     ${widgetSession.menu ? widgetActions() : ''}
-    <div class="widget-body">${browse ? '<small class="widget-status">随便看看 · 不计学习记录</small>' : ''}
-      <div class="widget-word">${wornSticker()}<h1>${esc(word.word)}</h1>${btn('speak:' + id, icon('sound'), 'icon-button widget-extra', 'aria-label="朗读单词"')}</div>
-      <div class="widget-meaning">${esc(word.pos)} ${esc(word.meaning)}</div>
+    <div class="widget-body" ${widgetSession.menu?'inert':''}>${word.word.length <= 11 ? vignette() : ''}${browse ? '<small class="widget-status">随便看看 · 不计学习记录</small>' : ''}
+      <div class="widget-word">${wornSticker()}<h1 lang="en">${esc(word.word)}</h1>${btn('speak:' + id, icon('sound'), 'icon-button widget-extra', 'aria-label="朗读单词"')}</div>
+      <div class="widget-meaning"><em>${esc(word.pos)}</em> ${esc(word.meaning)}</div>
       ${correction ? '' : `<div class="widget-usage"><strong>${esc(word.phrase)}</strong><span>${esc(word.phraseZh)}</span></div><p class="widget-example">${esc(word.example)}</p><p class="widget-translation">${esc(word.exampleZh)}</p>`}
-    </div><footer>${footer}</footer></div></div>`;
+    </div><footer ${widgetSession.menu?'inert':''}>${footer}</footer></div></div>`;
 }
 
-function renderWidget(focusAction = '') {
+function renderWidget(focusAction = '', refreshPage = false) {
   const previousFocus = document.activeElement?.closest('.widget-viewport, .preview-widget');
-  render();
+  const current = root.querySelector('.floating-layer .widget-viewport');
+  if (current && !refreshPage) current.outerHTML = widgetView();
+  else render();
   if (focusAction || previousFocus) {
     const target = focusAction && document.querySelector('.widget-shell [data-action="' + focusAction + '"]');
     (target || document.querySelector('.widget-shell'))?.focus({preventScroll:true});
@@ -499,7 +578,7 @@ function moveWidget(delta) {
   widgetSession.correction = null;
   widgetSession.menu = false;
   widgetSession.rotatedAt = Date.now();
-  revealed = false;
+  widgetSession.revealed = false;
   renderWidget();
 }
 
@@ -512,15 +591,16 @@ async function gradeWidget(rating) {
   const result = await act({type:'review', id:word.id, rating});
   if (!result) return;
   widgetSession.rotatedAt = Date.now();
-  revealed = false;
+  widgetSession.revealed = false;
+  if (selected === word.id) { selected = null; revealed = false; }
   if (result.reward) toast('今日学习任务完成 +6 积分');
   if (rating === 1 && result.scheduled) {
     widgetSession.correction = {word, nextId};
-    renderWidget('widgetContinue');
+    renderWidget('widgetContinue', true);
     return;
   }
   widgetSession.id = nextId;
-  renderWidget();
+  renderWidget('', true);
 }
 
 function widgetKeyboard(event) {
@@ -538,41 +618,13 @@ function widgetKeyboard(event) {
   }
   if (event.code === 'Space' && !document.activeElement?.closest('button,a,summary,[role="button"]') && document.querySelector('.widget-advanced [data-action="flip"]')?.getClientRects().length) {
     event.preventDefault();
-    revealed = true;
+    widgetSession.revealed = true;
     renderWidget();
-  } else if (revealed && /^[1-4]$/.test(event.key) && document.querySelector('.widget-ratings')?.getClientRects().length) {
+  } else if (widgetSession.revealed && /^[1-4]$/.test(event.key) && document.querySelector('.widget-ratings')?.getClientRects().length) {
     event.preventDefault();
     gradeWidget(Number(event.key));
   }
 }
-
-const widgetResizeObserver = new ResizeObserver(entries => {
-  for (const {target,contentRect} of entries) {
-    if (!target.isConnected) continue;
-    const output = document.querySelector('#widget-dimensions');
-    if (output) output.textContent = Math.round(contentRect.width) + ' × ' + Math.round(contentRect.height);
-  }
-});
-root.addEventListener('pointerdown', event => {
-  const frame = event.target.closest('.preview-widget');
-  if (!frame) return;
-  const bounds = frame.getBoundingClientRect();
-  previewResizeInProgress = event.clientX >= bounds.right - 20 && event.clientY >= bounds.bottom - 20;
-});
-document.addEventListener('pointerup', async () => {
-  if (!previewResizeInProgress) return;
-  previewResizeInProgress = false;
-  const frame = document.querySelector('.preview-widget');
-  if (!frame) return;
-  const {width,height} = frame.getBoundingClientRect();
-  const size = {widgetWidth:Math.min(640,Math.max(200,Math.round(width))),widgetHeight:Math.min(760,Math.max(112,Math.round(height)))};
-  if (size.widgetWidth !== state.settings.widgetWidth || size.widgetHeight !== state.settings.widgetHeight) {
-    await act({type:'settings',patch:size});
-    previewSize = null;
-  }
-});
-document.addEventListener('pointercancel', () => {previewResizeInProgress=false;});
-
 
 let modalOpener = null;
 let composingSearch = false, pendingLibraryRefresh = false;
@@ -615,7 +667,7 @@ function render(){if(!state)return;
  const queueTop=oldQueue?.scrollTop||0;
  const queueFocus=oldQueue?.contains(document.activeElement)?document.activeElement.dataset.action:null;
  const taskExpanded=root.querySelector('.daily-task-strip')?.open;
- document.body.classList.toggle('reduce-motion',state.settings.reduceMotion);document.body.dataset.theme=state.settings.theme;const palette=THEMES.find(t=>t.id===state.settings.theme)||THEMES[0];document.body.style.setProperty('--green',palette.color);document.body.style.setProperty('--soft',palette.soft);document.body.classList.toggle('widget-mode',isWidget);const focus=document.activeElement?.id;const val=focus==='spelling'?document.activeElement.value:null;const start=focus==='search'?document.activeElement.selectionStart:null;if(isWidget)root.innerHTML=widgetView();else root.innerHTML=`<div class="app-frame ${desktop?'desktop':'browser'}">${nav()}<main>${({today,review:reviewView,games,library,rewards,settings,widgetPreview:previewView}[route]||today)()}</main></div>${detail?modal():''}`;if(detail){
+ document.body.classList.toggle('reduce-motion',state.settings.reduceMotion);document.body.dataset.theme=state.settings.theme;const palette=THEMES.find(t=>t.id===state.settings.theme)||THEMES[0];document.body.style.setProperty('--green',palette.color);document.body.style.setProperty('--soft',palette.soft);document.body.classList.toggle('widget-mode',isWidget);const focus=document.activeElement?.id;const val=focus==='spelling'?document.activeElement.value:null;const start=focus==='search'?document.activeElement.selectionStart:null;if(isWidget)root.innerHTML=widgetView();else root.innerHTML=`<div class="app-frame ${desktop?'desktop':'browser'}">${nav()}<main>${({today,review:reviewView,games,library,rewards,settings,widgetPreview:previewView}[route]||today)()}</main></div>${floating&&!detail?previewFrame():''}${detail?modal():''}`;if(detail){
    const oldControl = previousModalControl && root.querySelector('.modal [data-action="' + CSS.escape(previousModalControl) + '"]');
    (oldControl || root.querySelector('.modal button'))?.focus({preventScroll:true});
  }if(focus&&!detail){const e=document.getElementById(focus);if(e){e.focus();if(val!==null)e.value=val;if(start!==null)e.setSelectionRange(start,start);}}const newQueue=root.querySelector('.queue-list');
@@ -628,7 +680,7 @@ function render(){if(!state)return;
   if(active)newQueue.scrollTop=Math.max(0,active.getBoundingClientRect().bottom-newQueue.getBoundingClientRect().bottom);
  }
  if(taskExpanded&&root.querySelector('.daily-task-strip'))root.querySelector('.daily-task-strip').open=true;
- arcade.refresh();widgetResizeObserver.disconnect();const preview=document.querySelector('.preview-widget');if(preview)widgetResizeObserver.observe(preview);}
+ arcade.refresh();placement.mount();}
 function download(name,text,type='application/json'){const url=URL.createObjectURL(new Blob([text],{type}));const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 function parseCSV(text){const rows=[];let row=[],field='',quoted=false;for(let i=0;i<text.length;i++){const c=text[i];if(c==='"'){if(quoted&&text[i+1]==='"'){field+='"';i++;}else quoted=!quoted;}else if(c===','&&!quoted){row.push(field);field='';}else if((c==='\n'||c==='\r')&&!quoted){if(c==='\r'&&text[i+1]==='\n')i++;row.push(field);if(row.some(Boolean))rows.push(row);row=[];field='';}else field+=c;}if(quoted)throw Error('CSV 中存在未闭合的引号');row.push(field);if(row.some(Boolean))rows.push(row);const headers=rows.shift()?.map(h=>h.replace(/^\uFEFF/,'').trim());if(!headers)throw Error('词表为空');return rows.map(r=>Object.fromEntries(headers.map((h,i)=>[h,r[i]||''])));}
 function pickFile(kind) {
@@ -669,7 +721,7 @@ function pickFile(kind) {
   };
   input.click();
 }
-async function handle(action){
+async function handle(action, fromWidget = isWidget || route==='widgetPreview'){
  if(busy)return;
  const [name,...args]=action.split(':'),id=args.join(':');
  if(name==='nav'){if(route==='games'&&id!=='games')arcade.suspend();if(route==='review'||route==='widgetPreview'){selected=null;revealed=false;}route=id;resetDialog();modalOpener=null;waitingForReview=false;
@@ -677,10 +729,35 @@ async function handle(action){
   if(route==='settings'&&desktop)displayList=await desktop.displays();
   render();window.scrollTo(0,0);root.querySelector('main h1')?.focus({preventScroll:true});return;}
  if(name==='speak'){const ex=id.endsWith(':example'),wid=ex?id.slice(0,-8):id;const w=wordsFor(state).find(w=>w.id===wid);if(w)speak(ex?w.example:w.word);return;}
- if(name==='flip'){revealed=true;if(isWidget||route==='widgetPreview')renderWidget();else render();return;}
- if(name==='widgetSize'){previewSize={width:Number(args[0]),height:Number(args[1])};await act({type:'settings',patch:{widgetWidth:previewSize.width,widgetHeight:previewSize.height}});render();return;}
+ if(name==='flip'){
+   if(fromWidget){widgetSession.revealed=true;renderWidget();}
+   else {revealed=true;render();}
+   return;
+ }
+ if(name==='widgetSize'){
+   await act({type:'settings',patch:{widgetWidth:Number(args[0]),widgetHeight:Number(args[1])}});
+   render();return;
+ }
+ if(name==='centerWidget'){
+   await act({type:'settings',patch:{previewX:.5,previewY:.5}});
+   render();return;
+ }
+ if(name==='floatWidget'){
+   floating=true;
+   route='today';
+   window.scrollTo(0,0);
+   renderWidget();
+   root.querySelector('.widget-shell')?.focus({preventScroll:true});
+   return;
+ }
+ if(name==='closeFloat'){
+   floating=false;
+   widgetSession.menu=false;
+   render();
+   return;
+ }
  if(name==='widgetKnow'){await gradeWidget(Number(id));return;}
- if(name==='rate'&&(isWidget||route==='widgetPreview')){if(revealed)await gradeWidget(Number(id));return;}
+ if(name==='rate'&&fromWidget){if(widgetSession.revealed)await gradeWidget(Number(id));return;}
  if(name==='rate'){const w=currentWord();if(!w||!revealed)return;const r=await act({type:'review',id:w.id,rating:Number(id)});if(r){revealed=false;selected=null;window.scrollTo(0,0);if(r.reward)toast('今日学习任务完成 +6 积分');else if(!r.scheduled)toast('练习完成，下次复习时间不变');else if(Number(id)===1)toast(`已记录「忘记了」，${dueLabel(Date.parse(state.cards[w.id].due))}再复习 ${w.word}。`);}render();return;}
  if(name==='favorite'){
   const keepFocus=!detail&&document.activeElement?.dataset.action===action;
@@ -740,11 +817,19 @@ async function handle(action){
  if(name==='purchase'){const r=await act({type:'buy',item:id});if(r)toast('已解锁，可在奖励页启用');render();return;}
  if(name==='theme'||name==='sticker'){await act({type:'settings',patch:{[name==='theme'?'theme':'sticker']:id}});render();return;}
  if(name==='forest'){await act({type:'settings',patch:{theme:state.settings.theme==='forest'?'paper':'forest'}});render();return;}
- if(name==='corner'){await act({type:'settings',patch:{corner:id}});render();return;}
- if(name==='widget'){window.scrollTo(0,0);widgetSession.rotatedAt=Date.now();if(desktop)await desktop.window('toggle');else {route='widgetPreview';selected=null;revealed=false;render();}return;}
+ if(name==='corner'){
+   const position=desktop?{widgetX:null,widgetY:null}:cornerPosition(id);
+   await act({type:'settings',patch:{corner:id,...position}});
+   if (route==='widgetPreview') {
+     root.querySelector('.desktop-stage').dataset.corner=state.settings.corner;
+     placement.mount();
+   } else render();
+   return;
+ }
+ if(name==='widget'){window.scrollTo(0,0);widgetSession.rotatedAt=Date.now();if(desktop)await desktop.window('toggle');else {floating=false;route='widgetPreview';selected=null;widgetSession.revealed=false;widgetSession.menu=false;render();}return;}
  if(name==='openMain'){window.scrollTo(0,0);if(desktop)await desktop.window('main');else {route='today';selected=null;revealed=false;render();}return;}
  if(name==='widgetMenu'){widgetSession.menu=!widgetSession.menu;widgetSession.rotatedAt=Date.now();renderWidget(widgetSession.menu?'pause':'widgetMenu');return;}
- if(name==='widgetBrowse'||name==='widgetStudy'){widgetSession.browsing=name==='widgetBrowse';widgetSession.id=null;widgetSession.correction=null;widgetSession.menu=false;widgetSession.rotatedAt=Date.now();revealed=false;renderWidget();return;}
+ if(name==='widgetBrowse'||name==='widgetStudy'){widgetSession.browsing=name==='widgetBrowse';widgetSession.id=null;widgetSession.correction=null;widgetSession.menu=false;widgetSession.rotatedAt=Date.now();widgetSession.revealed=false;renderWidget();return;}
  if(name==='snooze'){widgetSession.menu=false;if(desktop)await desktop.window('snooze');else widgetSession.hiddenUntil=Date.now()+15*60_000;widgetSession.rotatedAt=Date.now();renderWidget();return;}
  if(name==='widgetWake'){widgetSession.hiddenUntil=0;widgetSession.rotatedAt=Date.now();renderWidget();return;}
  if(name==='pause'){paused=!paused;widgetSession.menu=false;widgetSession.rotatedAt=Date.now();renderWidget('widgetMenu');return;}
@@ -759,7 +844,7 @@ document.addEventListener('click',e=>{
  const rules=root.querySelector('.daily-task-strip[open]');
  if(rules&&!rules.contains(e.target))rules.open=false;
 },true);
-root.addEventListener('click',e=>{const target=e.target.closest('[data-action]');if(target&&!target.disabled){e.preventDefault();handle(target.dataset.action).catch(err=>toast(err.message));}});
+root.addEventListener('click',e=>{const target=e.target.closest('[data-action]');if(target&&!target.disabled){e.preventDefault();handle(target.dataset.action, Boolean(target.closest('.widget-shell'))).catch(err=>toast(err.message));}});
 root.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='answer-form')handle('submitAnswer');});
 root.addEventListener('compositionstart', e => { if(e.target.id==='search') composingSearch = true; });
 root.addEventListener('compositionend', e => {
@@ -778,7 +863,7 @@ root.addEventListener('input',e=>{
     updateLibraryResults();
   }
 });
-root.addEventListener('change',async e=>{if(e.target.id==='topic'){wordLibrary.setTopic(e.target.value);updateLibraryResults();return;}if(e.target.id==='deck'){wordLibrary.switchDeck();inspectId=null;inspectRevealed=false;}if(e.target.id==='accent'){await act({type:'settings',patch:{accent:e.target.value,voice:''}});render();return;}const map={voice:['voice',e.target.value],deck:['deck',e.target.value],display:['display',e.target.value],opacity:['opacity',Number(e.target.value)],rotate:['rotateSeconds',Number(e.target.value)],startup:['launchAtLogin',e.target.checked],'show-widget':['widget',e.target.checked],'new-limit':['newLimit',Number(e.target.value)]};if(map[e.target.id]){const [key,value]=map[e.target.id];await act({type:'settings',patch:{[key]:value}});render();}});
+root.addEventListener('change',async e=>{if(e.target.id==='topic'){wordLibrary.setTopic(e.target.value);updateLibraryResults();return;}if(e.target.id==='deck'){wordLibrary.switchDeck();inspectId=null;inspectRevealed=false;}if(e.target.id==='accent'){await act({type:'settings',patch:{accent:e.target.value,voice:''}});render();return;}const map={voice:['voice',e.target.value],deck:['deck',e.target.value],display:['display',e.target.value],opacity:['opacity',Number(e.target.value)],rotate:['rotateSeconds',Number(e.target.value)],startup:['launchAtLogin',e.target.checked],'show-widget':['widget',e.target.checked],'new-limit':['newLimit',Number(e.target.value)]};if(map[e.target.id]){const [key,value]=map[e.target.id];await act({type:'settings',patch:key==='display'?{display:value,widgetX:null,widgetY:null}:{[key]:value}});render();}});
 document.addEventListener('keydown',e=>{
  if(e.key==='Escape'&&root.querySelector('.daily-task-strip[open]')&&!detail){
   const rules=root.querySelector('.daily-task-strip');
@@ -787,7 +872,7 @@ document.addEventListener('keydown',e=>{
  if(e.key==='Escape'&&detail){e.preventDefault();closeDialog();return;}
  if(detail&&e.key==='Tab'){const els=[...document.querySelectorAll('.modal button,.modal input')].filter(x=>!x.disabled),first=els[0],last=els.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();last?.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first?.focus();}return;}
  if(detail||/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName)||e.metaKey||e.ctrlKey||e.altKey)return;
- if(isWidget||route==='widgetPreview'){widgetKeyboard(e);return;}
+ if(isWidget||route==='widgetPreview'||e.target.closest('.widget-shell')){widgetKeyboard(e);return;}
  if(route==='today'&&['ArrowUp','ArrowDown'].includes(e.key)&&document.activeElement?.matches('.queue-item')){
   e.preventDefault();
   const words=queue(state);
@@ -805,7 +890,7 @@ document.addEventListener('keydown',e=>{
    else if(id&&g.mode==='meaning'&&!g.feedback)handle('answer:'+id);
  }
 });
-function receiveState(s){if(s.revision<state.revision)return;if(s.settings.widgetWidth!==state.settings.widgetWidth||s.settings.widgetHeight!==state.settings.widgetHeight)previewSize=null;if(selected&&s.cards[selected]?.last_review!==state.cards[selected]?.last_review){revealed=false;selected=null;}state=s;render();}
+function receiveState(s){if(s.revision<state.revision)return;if(selected&&s.cards[selected]?.last_review!==state.cards[selected]?.last_review){revealed=false;selected=null;}state=s;render();}
 const arcade=createArcade({getState:()=>state,getRoute:()=>route,toast,answer:async(answer,timeout,g)=>{await act({type:'answer',gameId:g.id,index:g.index,answer,timeout});renderGameStep();}});
 try{
   let pendingState=null;
@@ -826,8 +911,8 @@ try{
 }catch(e){showStartupRecovery(root,e,desktop,download);}
 setInterval(() => {
   if (!state) return;
-  if (!isWidget && !detail && ['today','review'].includes(route)) refreshStudyClock();
-  if (!isWidget && route !== 'widgetPreview') return;
+  if (!isWidget && !detail && !placement.dragging && ['today','review'].includes(route)) refreshStudyClock();
+  if ((!isWidget && route !== 'widgetPreview' && !floating) || detail || placement.dragging) return;
   const now = Date.now();
   if (widgetSession.hiddenUntil && now >= widgetSession.hiddenUntil) {
     widgetSession.hiddenUntil = 0;
@@ -835,7 +920,7 @@ setInterval(() => {
     renderWidget();
   }
   const shell = root.querySelector('.widget-shell');
-  if (paused || widgetSession.menu || widgetSession.correction || widgetSession.hiddenUntil || revealed || shell?.matches(':hover')) {
+  if (paused || widgetSession.menu || widgetSession.correction || widgetSession.hiddenUntil || widgetSession.revealed || shell?.matches(':hover')) {
     widgetSession.rotatedAt = now;
   } else if (now - widgetSession.rotatedAt >= state.settings.rotateSeconds * 1000) {
     moveWidget(1);

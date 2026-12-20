@@ -1,0 +1,163 @@
+import {test, expect} from '@playwright/test';
+
+const action = (page, id) => page.locator('[data-action="' + id + '"]:visible').first();
+const widget = page => page.locator('.preview-widget');
+const settings = page => page.evaluate(() => JSON.parse(localStorage.getItem('wordnook-v1'))?.settings);
+const viewport = {width:1280, height:960};
+
+test.beforeEach(async ({page}) => {
+  await page.setViewportSize(viewport);
+  await page.goto('/');
+  await action(page, 'widget').click();
+  await expect(widget(page)).toBeVisible();
+});
+
+async function drag(page, selector, dx, dy) {
+  const {x, y, width, height} = await widget(page).locator(selector).boundingBox();
+  await page.mouse.move(x + width / 2, y + height / 2);
+  await page.mouse.down();
+  await page.mouse.move(x + width / 2 + dx, y + height / 2 + dy, {steps:6});
+  await page.mouse.up();
+}
+
+async function expectBox(page, expected) {
+  await expect.poll(async () => {
+    const box = await widget(page).boundingBox();
+    return box && Object.entries(expected).every(([key, value]) => Math.abs(box[key] - value) <= 1);
+  }, {message:'Expected floating window near ' + JSON.stringify(expected)}).toBe(true);
+}
+
+async function expectInsideStage(page) {
+  await expect.poll(async () => {
+    const frame = await page.locator('.desktop-stage').boundingBox();
+    const box = await widget(page).boundingBox();
+    return box.x >= frame.x && box.y >= frame.y &&
+      box.x + box.width <= frame.x + frame.width &&
+      box.y + box.height <= frame.y + frame.height;
+  }).toBe(true);
+}
+
+test('a freely dropped position survives word changes and a reload', async ({page}) => {
+  const initial = await widget(page).boundingBox();
+  await drag(page, '.widget-drag', -95, 34);
+  const moved = {...initial, x:initial.x - 95, y:initial.y + 34};
+  await expectBox(page, moved);
+  await expect.poll(async () => {
+    const s = await settings(page);
+    return [s?.previewX, s?.previewY].every(value => value > 0 && value < 1);
+  }).toBe(true);
+  await page.locator('.widget-shell').focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(page.locator('.widget-word h1')).toHaveText('adapt');
+  await expectBox(page, moved);
+  await page.reload();
+  await action(page, 'widget').click();
+  await expectBox(page, moved);
+});
+
+test('northwest resizing anchors the opposite corner and respects minimum size', async ({page}) => {
+  const start = await widget(page).boundingBox();
+  await drag(page, '[data-edge="nw"]', 45, 36);
+  await expectBox(page, {x:start.x + 45, y:start.y + 36, width:start.width - 45, height:start.height - 36});
+  await drag(page, '[data-edge="nw"]', start.width, start.height);
+  const minimum = {x:start.x + start.width - 200, y:start.y + start.height - 112, width:200, height:112};
+  await expectBox(page, minimum);
+  await expect.poll(() => settings(page)).toMatchObject({widgetWidth:200, widgetHeight:112});
+  await page.reload();
+  await action(page, 'widget').click();
+  await expectBox(page, minimum);
+  await drag(page, '[data-edge="e"]', 41, -16);
+  await expectBox(page, {...minimum, width:241});
+});
+
+test('a corner shortcut does not pin the window after a size preset', async ({page}) => {
+  await action(page, 'corner:bottom-right').click();
+  await action(page, 'widgetSize:280:230').click();
+  await expectBox(page, {width:280, height:230});
+  const corner = await widget(page).boundingBox();
+  await drag(page, '.widget-drag', -83, -92);
+  await expectBox(page, {...corner, x:corner.x - 83, y:corner.y - 92});
+  await drag(page, '.widget-drag', -viewport.width, -viewport.height);
+  await expectInsideStage(page);
+  const clamped = await widget(page).boundingBox();
+  expect(clamped.x).toBeLessThan(corner.x - 83);
+  expect(clamped.y).toBeLessThan(corner.y - 92);
+});
+
+test.describe('touch input', () => {
+  test.use({hasTouch:true});
+
+  test('touch dragging survives a temporary reduction in available space', async ({page}) => {
+    const initial = await widget(page).boundingBox();
+    const header = await widget(page).locator('.widget-drag').boundingBox();
+    const x = Math.round(header.x + header.width / 2);
+    const y = Math.round(header.y + header.height / 2);
+    const cdp = await page.context().newCDPSession(page);
+    const touch = (type, touchPoints) => cdp.send('Input.dispatchTouchEvent', {type, touchPoints});
+    await touch('touchStart', [{x, y}]);
+    await touch('touchMove', [{x:x - 60, y:y + 15}]);
+    await touch('touchMove', [{x:x - 120, y:y + 30}]);
+    await touch('touchEnd', []);
+    await cdp.detach();
+    const moved = {...initial, x:initial.x - 120, y:initial.y + 30};
+    await expectBox(page, moved);
+    await page.setViewportSize({width:320, height:620});
+    await expectInsideStage(page);
+    await page.setViewportSize(viewport);
+    await expectBox(page, moved);
+  });
+});
+
+test('page overlay follows navigation without hijacking study shortcuts or grading twice', async ({page})=>{
+  await action(page,'floatWidget').click();
+  await expect(page.locator('.floating-layer')).toBeVisible();
+  await drag(page,'.widget-drag',305,-200);
+  const free = await widget(page).boundingBox();
+  await action(page,'nav:library').click();
+  await expectBox(page, free);
+  await page.locator('#search').fill('adapt');
+  await page.keyboard.press('ArrowLeft');
+  await expect(widget(page).locator('h1')).toHaveText('abundant');
+  await action(page,'nav:review').click();
+  await widget(page).locator('[data-action="flip"]').click();
+  await expect(page.locator('.flashcard .recall-prompt')).toBeVisible();
+  await widget(page).locator('[data-action="rate:3"]').click();
+  await expect(page.locator('.flashcard')).toContainText('adapt');
+  await expectBox(page, free);
+  await action(page,'closeFloat').click();
+  await expect(widget(page)).toHaveCount(0);
+  expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('wordnook-v1')).history)).toHaveLength(1);
+});
+
+test('full page accepts large sizes beyond the previous limits, plus keyboard positioning', async ({page})=>{
+  await action(page,'floatWidget').click();
+  await drag(page,'.widget-drag',-420,-240);
+  await drag(page,'[data-edge="se"]',510,400);
+  const large = await widget(page).boundingBox();
+  expect(large.width).toBeGreaterThan(640);
+  expect(large.height).toBeGreaterThan(760);
+  await expect.poll(()=>settings(page)).toMatchObject({widgetWidth:large.width,widgetHeight:large.height});
+  await widget(page).locator('.widget-shell').focus();
+  await page.keyboard.press('Shift+ArrowRight');
+  await expectBox(page,{...large,x:large.x+8});
+  await page.keyboard.press('Alt+Shift+ArrowUp');
+  await expectBox(page,{...large,x:large.x+8,height:large.height-8});
+  await expect(widget(page).locator('h1')).toHaveText('abundant');
+  await expect.poll(()=>settings(page)).toMatchObject({widgetHeight:large.height-8});
+  await page.goto('/?mode=preview');
+  await expect(widget(page)).toBeVisible();
+  await action(page,'floatWidget').click();
+  await expectBox(page,{...large,x:large.x+8,height:large.height-8});
+});
+
+test('the bottom of a small phone preview is clear of the navigation bar', async ({page})=>{
+  await page.setViewportSize({width:320,height:640});
+  await action(page,'corner:bottom-left').click();
+  await expect(page.locator('.desktop-stage')).toHaveAttribute('data-corner','bottom-left');
+  const window = await widget(page).boundingBox();
+  const nav = await page.locator('.sidebar nav').boundingBox();
+  expect(window.y + window.height).toBeLessThanOrEqual(nav.y);
+  await expect(page.locator('.placement-tools .corners [aria-pressed=true]')).toHaveCount(1);
+  await action(page,'widgetKnow:3').click();
+  await expect(widget(page).locator('h1')).toHaveText('adapt');
+});

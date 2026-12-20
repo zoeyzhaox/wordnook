@@ -4,7 +4,7 @@ import { WORDS } from './words.js';
 
 export const scheduler = fsrs({request_retention:0.9, maximum_interval:365, enable_fuzz:false, learning_steps:['1m','10m'], relearning_steps:['10m']});
 export const dayKey = (now = Date.now()) => { const d=new Date(now); return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`; };
-export const initialState = () => ({schema:1,revision:0,cards:{},history:[],coins:0,tickets:0,rewarded:{},daily:{},customWords:[],favorites:[],unlocks:[],game:null,settings:{corner:'top-right',display:'primary',opacity:1,launchAtLogin:false,widget:true,newLimit:10,rotateSeconds:60,theme:'paper',sound:false,deck:'all',voice:'',accent:'en-US',sticker:'none',reduceMotion:false,widgetWidth:330,widgetHeight:432}});
+export const initialState = () => ({schema:1,revision:0,cards:{},history:[],coins:0,tickets:0,rewarded:{},daily:{},customWords:[],favorites:[],unlocks:[],game:null,settings:{corner:'top-right',display:'primary',opacity:1,launchAtLogin:false,widget:true,newLimit:10,rotateSeconds:60,theme:'paper',sound:false,deck:'all',voice:'',accent:'en-US',sticker:'none',reduceMotion:false,widgetWidth:330,widgetHeight:432,widgetX:null,widgetY:null,previewX:0.5,previewY:0.5}});
 export const wordsFor = s => {const custom=new Set(s.customWords.map(w=>w.word.toLowerCase()));return [...WORDS.filter(w=>!custom.has(w.word.toLowerCase())),...s.customWords.map(w=>({...w,decks:WORDS.find(b=>b.word.toLowerCase()===w.word.toLowerCase())?.decks||[]}))];};
 export const deckWords = s => wordsFor(s).filter(w=>s.settings.deck==='all'||(s.settings.deck==='custom'?w.id.startsWith('custom:'):w.decks?.includes(s.settings.deck)));
 const own = (o,k) => Object.hasOwn(o,k);
@@ -190,12 +190,20 @@ export function validateState(s) {
 }
 function checkSettings(p) {
   const out={};
-  const checks={corner:v=>['top-left','top-right','bottom-left','bottom-right'].includes(v),display:v=>typeof v==='string'&&v.length<50,opacity:v=>Number.isFinite(v)&&v>=0.65&&v<=1,launchAtLogin:v=>typeof v==='boolean',widget:v=>typeof v==='boolean',newLimit:v=>Number.isInteger(v)&&v>=1&&v<=100,rotateSeconds:v=>[30,60,120,300].includes(v),theme:v=>THEMES.some(t=>t.id===v),sound:v=>typeof v==='boolean',deck:v=>['all','toefl','ielts','custom'].includes(v),voice:v=>typeof v==='string'&&v.length<500,accent:v=>['en-US','en-GB'].includes(v),sticker:v=>v==='none'||STICKERS.some(t=>t.id===v),reduceMotion:v=>typeof v==='boolean',widgetWidth:v=>Number.isInteger(v)&&v>=200&&v<=640,widgetHeight:v=>Number.isInteger(v)&&v>=112&&v<=760};
+  const desktopCoordinate=v=>v===null||(Number.isInteger(v)&&Math.abs(v)<=1_000_000);
+  const fraction=v=>Number.isFinite(v)&&v>=0&&v<=1;
+  const checks={corner:v=>['top-left','top-right','bottom-left','bottom-right'].includes(v),display:v=>typeof v==='string'&&v.length<50,opacity:v=>Number.isFinite(v)&&v>=0.65&&v<=1,launchAtLogin:v=>typeof v==='boolean',widget:v=>typeof v==='boolean',newLimit:v=>Number.isInteger(v)&&v>=1&&v<=100,rotateSeconds:v=>[30,60,120,300].includes(v),theme:v=>THEMES.some(t=>t.id===v),sound:v=>typeof v==='boolean',deck:v=>['all','toefl','ielts','custom'].includes(v),voice:v=>typeof v==='string'&&v.length<500,accent:v=>['en-US','en-GB'].includes(v),sticker:v=>v==='none'||STICKERS.some(t=>t.id===v),reduceMotion:v=>typeof v==='boolean',widgetWidth:v=>Number.isInteger(v)&&v>=200&&v<=32768,
+    widgetHeight:v=>Number.isInteger(v)&&v>=112&&v<=32768,
+    widgetX:desktopCoordinate,widgetY:desktopCoordinate,previewX:fraction,previewY:fraction};
   for(const [k,v] of Object.entries(p)) {if(!own(checks,k)||!checks[k](v)) throw Error('设置值无效');out[k]=v;}
-  return {...initialState().settings,...out};
+  const settings={...initialState().settings,...out};
+  if ((settings.widgetX===null)!==(settings.widgetY===null)) throw Error('小窗位置无效');
+  return settings;
 }
 export function transition(state,action,now=Date.now()) {
   const s=structuredClone(state); let result={};
+  // A browser action can start from raw storage written before window placement existed.
+  s.settings={...initialState().settings,...s.settings};
   if(!action||typeof action.type!=='string') throw Error('无效操作');
   switch(action.type) {
     case 'allowTaskWords': {
