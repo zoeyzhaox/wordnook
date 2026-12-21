@@ -23,6 +23,7 @@ test('an exhausted cross-deck task only adds today’s target slots after an exp
     await page.locator('[data-action="rate:4"]').click();
   }
   await page.locator('[data-action="nav:today"]:visible').first().click();
+  await page.locator('.daily-task-strip summary').click();
   await expect(page.getByText(/已领取 6 分/)).toBeVisible();
   const result=await page.evaluate(()=>JSON.parse(localStorage.getItem('wordnook-v1')));
   expect(result.settings.newLimit).toBe(5);

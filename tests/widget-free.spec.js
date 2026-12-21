@@ -118,7 +118,8 @@ test('page overlay follows navigation without hijacking study shortcuts or gradi
   await page.locator('#search').fill('adapt');
   await page.keyboard.press('ArrowLeft');
   await expect(widget(page).locator('h1')).toHaveText('abundant');
-  await action(page,'nav:review').click();
+  await action(page,'nav:today').click();
+  await action(page,'studyWord:abundant').click();
   await widget(page).locator('[data-action="flip"]').click();
   await expect(page.locator('.flashcard .recall-prompt')).toBeVisible();
   await widget(page).locator('[data-action="rate:3"]').click();

@@ -4,7 +4,7 @@ test('a rating survives refresh while the offline save is still queued', async (
   await context.setOffline(true);
   await page.setViewportSize({width:390, height:844});
   await page.goto(new URL('../Wordnook-preview.html', import.meta.url).href);
-  const openCards = page.locator('[data-action="nav:review"]').first();
+  const openCards = page.locator('[data-action^="studyWord:"]').first();
   await openCards.click();
   await page.locator('[data-action="flip"]').first().click();
 

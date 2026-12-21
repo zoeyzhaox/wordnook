@@ -20,7 +20,8 @@ test('downloaded offline preview works as a single local file', async ({page, co
     await page.goto(url);
     await page.getByRole('button', {name:'偏好设置'}).click();
     await expect(page.getByText(`拾词 v${version} · 浏览器预览版`, {exact:false})).toBeVisible();
-    await page.locator('[data-action="nav:review"]').click();
+    await page.locator('[data-action="nav:today"]').click();
+    await page.locator('[data-action^="studyWord:"]').click();
     await page.locator('[data-action="flip"]').first().click();
     await page.locator('[data-action="rate:3"]').first().click();
     await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('wordnook-v1'))?.history?.length)).toBe(1);

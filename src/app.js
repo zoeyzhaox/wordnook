@@ -10,7 +10,7 @@ import {gameViews} from './game-ui.js';
 import {createArcade} from './arcade.js';
 import './workspace.css';
 import './collections.css';
-import {bookplate,bay} from './coast.js';
+import {pronunciation} from './pronunciation.js';
 import './study.css';
 import './widget-controls.css';
 import {THEMES,STICKERS,WALLPAPERS} from './rewards.js';
@@ -25,6 +25,9 @@ let state,inspectId=null,route=(mode==='preview'||window.WORDNOOK_PREVIEW)?'widg
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const icons={today:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>',cards:'<rect x="6" y="3" width="14" height="18" rx="2"/><path d="M3 6v12M10 8h6m-6 4h4"/>',game:'<path d="M7 7h10c3 0 5 9 3 11-2 2-4-2-5-2H9c-1 0-3 4-5 2C2 16 4 7 7 7Z"/><path d="M7 10v5m-2.5-2.5h5m6.5-1h.01m2 3h.01"/>',book:'<path d="M12 5v16M3 4c4-1 6 0 9 1 3-1 5-2 9-1v15c-4-1-6 0-9 2-3-2-5-3-9-2Z"/>',gift:'<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v9h14v-9M12 8v13M12 8C2 8 7 0 12 8c5-8 10 0 0 0Z"/>',settings:'<circle cx="12" cy="12" r="3"/><path d="m9 3 6 0 1 3 3 1 2 5-2 5-3 1-1 3H9l-1-3-3-1-2-5 2-5 3-1Z"/>',sound:'<path d="m3 9 4 0 5-4v14l-5-4H3Zm13-2c3 3 3 7 0 10m3-13c5 5 5 11 0 16"/>',arrow:'<path d="M4 12h15m-6-6 6 6-6 6"/>',leaf:'<path d="M20 3C7 1 1 8 5 15s17 2 15-12ZM5 20 16 8"/>',pin:'<path d="m8 3 8 0-1 6 4 4H5l4-4-1-6Zm4 10v8"/>',star:'<path d="m12 3 3 6 6 1-4.5 4.5 1 6-5.5-3-5.5 3 1-6L3 10l6-1Z"/>',close:'<path d="m6 6 12 12M6 18 18 6"/>',check:'<path d="m5 12 4 4 10-10"/>'};
 Object.assign(icons,{
+ bookmark:'<path d="M6 3h12a1 1 0 0 1 1 1v17l-7-5-7 5V4a1 1 0 0 1 1-1Z"/>',
+ stack:'<path d="M2 7l10-5 10 5-10 5L2 7Zm0 5 10 5 10-5M2 17l10 5 10-5"/>',
+ focus:'<path d="M3 9V4h5m8 0h5v5M3 15v5h5m8 0h5v-5"/><circle cx="12" cy="12" r="2.5"/>',
  cards:'<rect x="6" y="6" width="15" height="15" rx="3"/><path d="M3 16V5a2 2 0 0 1 2-2h11M10 11h7m-7 4h4"/>',
  settings:'<path d="m9 3 1-1h4l1 3 2 1 3-.3 2 3.6-2 2v2l2 2-2 3.5-3-.4-2 1-1 2.6h-4l-1-2.6-2-1-3 .4-2-3.5 2-2v-2l-2-2L4 5.7l3 .3 2-1Z"/><circle cx="12" cy="12" r="3.6"/>',
  coin:'<circle cx="12" cy="12" r="9"/><path d="m12 7 4 5-4 5-4-5Z"/>',
@@ -200,23 +203,26 @@ function weekView(){
  </section>`;
 }
 function nav(){
- const count=queue(state).length;
- const links=[['today','today','今日'],['review','cards','单词卡'],['games','game','小游戏'],['library','book','词库'],['rewards','gift','奖励']];
+ if(route==='review')return '';
+ const links=[['today','today','今日'],['library','book','词库'],['games','game','小游戏'],['rewards','gift','奖励']];
  const active=r=>route===r?'aria-current="page"':'';
- return `<aside class="sidebar">
-  <div class="brand">
-   <div class="app-mark" aria-hidden="true">${bookplate}</div>
-   <span>拾词<small>Wordnook</small></span>${wornSticker()}
-   ${btn('nav:settings',icon('settings'),'mobile-settings icon-button',`aria-label="偏好设置" ${active('settings')}`)}
+ const windowLabel=desktop?'桌面悬浮窗':'预览悬浮窗';
+ return `<header class="sidebar">
+  <div class="masthead">
+   <div class="brand" aria-label="拾词 Wordnook">
+    <svg class="monogram" viewBox="0 0 38 32" fill="currentColor" aria-hidden="true">
+     <path d="M1 6 8 3l6 19-3 8-3-1zM13 3h7l5 17-4 9-2-1zM24 4l12-3-1 22-12 7z"/>
+     <path d="M25.5 20.5 32 18" fill="none" stroke="white" stroke-width="1.7"/>
+    </svg>
+    <span>Wordnook</span>${wornSticker()}
+   </div>
+   <nav aria-label="主导航">${links.map(([r,i,l])=>btn(`nav:${r}`,`${icon(i)}<span>${l}</span>`,'nav-item',active(r))).join('')}</nav>
+   <div class="utilities">
+    ${route==='widgetPreview'||route==='settings'?'':btn('widget',icon('widget')+'<span>悬浮窗</span>','window-link',`aria-label="${windowLabel}" title="${windowLabel}"`)}
+    ${btn('nav:settings',icon('settings'),'icon-button',`aria-label="偏好设置" title="偏好设置" ${active('settings')}`)}
+   </div>
   </div>
-  <nav aria-label="主导航">${links.map(([r,i,l])=>btn(`nav:${r}`,`${icon(i)}<span>${l}</span>${r==='review'&&count?`<span class="badge">${count}</span>`:''}`,`nav-item ${route===r?'active':''}`,active(r))).join('')}</nav>
-  <div class="side-bottom">
-   ${weekView()}
-   <div class="balance">${icon('coin')}<span>可用积分</span><strong>${state.coins}</strong></div>
-   ${btn('nav:settings',`${icon('settings')}偏好设置`,`nav-item ${route==='settings'?'active':''}`,active('settings'))}
-   <div class="local-status">${icon('disk')} 本机存储 · 离线可用</div>
-  </div>
- </aside>`;
+ </header>`;
 }
 
 const pageTitles={'今天，拾起几个词。':'今日学习','给记忆一点时间。':'单词卡','休息一下，玩一小局。':'小游戏','一个慢慢变厚的词库。':'词库','给认真一点小奖励。':'奖励','让它待在舒服的位置。':'偏好设置','走完这段小路了。':'本局结果','一步，一个词。':'练习中'};
@@ -269,34 +275,56 @@ function studyBreak(schedule,progress){
  ${remaining>0?`<p>今日任务还差 ${remaining} 个词达标。</p>`:''}
  ${taskAllowancePrompt()}<div class="button-row">${btn('nav:games','打开小游戏','button subtle')}</div></section>`;
 }
-function wordTitle(w){
+function wordTitle(w,open){
  const length=Array.from(w.word).length;
- const size=length>14?'long':length>9?'medium':'short';
- return `<div class="word-title" data-length="${size}"><h2 lang="en">${esc(w.word)}</h2>
-  ${btn('speak:'+w.id,icon('sound'),'icon-button listen','aria-label="朗读单词" title="朗读单词"')}</div>`;
+ const size=length>15?'long':length>11?'medium':length>8?'regular':'short';
+ const ipa=Object.hasOwn(pronunciation,w.id)?pronunciation[w.id]:null;
+ return `<div class="word-title" data-length="${size}">
+  <h2 lang="en">${esc(w.word)}</h2>
+  <div class="pronunciation">
+   ${open?'':`<i lang="en">${esc(w.pos)}</i>`}
+   ${ipa?`<span lang="en-US" title="美式音标">/${esc(ipa)}/</span>`:''}
+   ${btn('speak:'+w.id,icon('sound'),'icon-button listen','aria-label="朗读单词" title="朗读单词"')}
+  </div></div>`;
 }
-function cardTop(w){
+function cardTop(w,showFront){
  const saved=state.favorites.includes(w.id);
- return `<div class="card-top"><span><b>${state.cards[w.id]?'到期复习':'新词'}</b>${esc(w.topic)}</span>
-  ${btn('favorite:'+w.id,icon('star'),`icon-button ${saved?'saved':''}`,`aria-label="收藏单词" title="${saved?'取消收藏':'收藏单词'}" aria-pressed="${saved}"`)}</div>`;
-}
-function inspector(w, index, count){
- const backward=btn('step:-1',icon('up'),'icon-button','aria-label="上一个词"'+(!index?' disabled':''));
- const forward=btn('step:1',icon('down'),'icon-button','aria-label="下一个词"'+(index===count-1?' disabled':''));
- return `<div class="inspector-content ${inspectRevealed?'is-revealed':''}">
-   ${cardTop(w)}
-   <div class="preview-face">
-    ${wordTitle(w)}
-    ${inspectRevealed?wordBack(w):`<div class="grammar" lang="en">${esc(w.pos)}</div>`}
-   </div>
-   ${inspectRevealed?'':bay}
-   <div class="inspector-actions">
-    <div class="stepper">${backward}<span aria-live="polite">${index+1} / ${count}</span>${forward}</div>
-    ${btn('inspectMeaning',icon('eye')+(inspectRevealed?'收起释义':'看释义'),'button subtle',`aria-expanded="${inspectRevealed}"`)}
-    ${btn('studyWord:'+w.id,'练这个词'+icon('arrow'),'button primary')}
-   </div>
+ return `<div class="card-top">
+  <span>${state.cards[w.id]?'复习':'新词'}${w.topic?`<i></i>${esc(w.topic)}`:''}</span>
+  <div class="card-tools">
+  ${showFront?btn('inspectMeaning','收起释义','text-button','aria-expanded="true"'):''}
+  ${btn('favorite:'+w.id,icon('bookmark'),'icon-button bookmark',`aria-label="收藏单词" title="${saved?'取消收藏':'收藏单词'}" aria-pressed="${saved}"`)}
   </div>
-  <p class="inspector-footer">预览不计入进度，练习后评分才会记录。</p>`;
+ </div>`;
+}
+function ratings(w,preview){
+ return `<div class="ratings" role="group" aria-label="选择回忆程度，评分后保存进度">
+  ${intervals(state,w.id).map(({rating,ms},i)=>btn(`${preview?'gradePreview':'rate'}:${rating}`,
+    `<span>${['忘记了','有点费劲','记得','很轻松'][i]}<kbd>${rating}</kbd></span><small>${dt(ms)}后复习</small>`,`rating rating-${rating}`)).join('')}
+ </div>`;
+}
+function studyFace(w,open,preview){
+ const label=preview?'看释义':'显示答案';
+ const action=preview?'inspectMeaning':'flip';
+ return `<div class="${preview?'inspector-content':'flashcard'} paper-card ${open?'is-revealed':''}">
+   ${cardTop(w,open&&preview)}
+   <div class="preview-face">
+    ${wordTitle(w,open)}
+    ${open?wordBack(w):''}
+   </div>
+   ${open?ratings(w,preview):`<div class="recall-prompt">
+    ${btn(action,label+'<kbd aria-hidden="true">Space</kbd>','turn-card',`aria-label="${label}" aria-keyshortcuts="Space"`)}
+   </div>`}
+  </div>`;
+}
+function inspector(w,index,count){
+ const backward=btn('step:-1',icon('up'),'icon-button','aria-label="上一个词" title="上一个词 (←)"'+(!index?' disabled':''));
+ const forward=btn('step:1',icon('down'),'icon-button','aria-label="下一个词" title="下一个词 (→)"'+(index===count-1?' disabled':''));
+ return `${studyFace(w,inspectRevealed,true)}
+  <div class="inspector-actions">
+   <div class="stepper">${backward}<span aria-live="polite">${index+1} <em>/</em> ${count}</span>${forward}</div>
+   ${btn('studyWord:'+w.id,icon('focus')+'专注练习','study-control','aria-label="专注练习，从当前词开始" title="从当前词开始专注练习"')}
+  </div>`;
 }
 const queuePageSize=50;
 function queueRows(q){
@@ -329,7 +357,7 @@ function selectInspector(id,showMeaning=false,source=''){
   row.classList.toggle('current',current);
   row.setAttribute('aria-pressed',String(current));
  }
- if(action){
+ if(action&&document.activeElement===document.body){
   const target=pane.querySelector(`[data-action="${CSS.escape(action)}"]:enabled`)||
    pane.querySelector('.stepper button:enabled');
   target?.focus({preventScroll:true});
@@ -340,56 +368,62 @@ function selectInspector(id,showMeaning=false,source=''){
   if(row.top<bounds.top)list.scrollTop+=row.top-bounds.top;
   if(row.bottom>bounds.bottom)list.scrollTop+=row.bottom-bounds.bottom;
  }
- if(source==='inspect'&&matchMedia('(max-width: 700px)').matches&&pane.getBoundingClientRect().top<0){
-  pane.scrollIntoView({block:'start'});
+ if(source==='inspect'){
+  closeStudyPanel(list.closest('details'));
+  pane.focus({preventScroll:true});
  }
+}
+function closeStudyPanel(panel,restoreFocus=false){
+ if(!panel?.open)return;
+ panel.open=false;
+ if(restoreFocus)panel.querySelector('summary').focus({preventScroll:true});
 }
 function taskSummary(progress,st,due){
  const {done,target,paid,games}=progress;
- const percent=target?100*done/target:0;
  const extra=st.today.taskExtraIds?.length||0;
- return `<div class="study-summary">
-  <details class="daily-task-strip">
-   <summary>
-    <span class="metric"><span>今日达标 ${icon('chevron')}</span><strong>${done} <small>/ ${target} 词</small></strong></span>
-    <span class="daily-line" aria-hidden="true" style="--filled:${percent}%"></span>
-    ${paid?'<span class="earned">已领取 6 分</span>':''}
+ const percent=target?Math.min(100,100*done/target):0;
+ return `<details class="daily-task-strip study-panel">
+   <summary title="查看学习记录">
+    <span class="progress-bars" aria-hidden="true" style="--filled:${percent}%"></span>
+    <span>今日达标 <b>${done} / ${target}</b></span>${icon('chevron')}
    </summary>
    <div class="task-rules">
-    <p>首次作答后固定今天的任务词。选「有点费劲」「记得」或「很轻松」算达标，选「忘记了」的词到期后可以再试。</p>
-    <p>完成今日任务得 6 分。今日合格游戏 ${games} / 2 局，每局另得 2 分。</p>
+    <div class="metric">待复习<strong>${due} 词</strong></div>
+    <div class="metric">已接触新词<strong>${st.today.newCount} / ${currentNewLimit(state)}${extra?' + '+extra:''}</strong></div>
+    <div class="metric">累计学过<strong>${st.seen} / ${st.total}</strong></div>
+    <div class="metric balance">可用积分<strong>${state.coins}</strong></div>
+    ${weekView()}
+    <p>首次评分后确定今天的任务词。选「忘记了」的词，到期后可以再试。</p>
+    <p>${paid?'今日已领取 6 分':'完成今日任务得 6 分'}。合格游戏 ${games} / 2 局，每局另得 2 分。</p>
    </div>
-  </details>
-  <div class="metric"><span>待复习</span><strong>${due}<small> 词</small></strong></div>
-  <div class="metric"><span>已接触新词</span><strong>${st.today.newCount} <small>/ ${currentNewLimit(state)}${extra?' + '+extra:''}</small></strong></div>
-  <div class="metric total"><span>累计学过</span><strong>${st.seen} <small>/ ${st.total}</small></strong></div>
- </div>`;
+  </details>`;
 }
 function today(){
  const progress=dailyProgress(state),st=stats(state),q=queue(state),schedule=studySchedule();
  const index=Math.max(0,q.findIndex(item=>item.id===inspectId)),w=q[index];
  if(w?.id!==inspectId){inspectId=w?.id||null;inspectRevealed=false;}
- const picker=`<label class="deck-picker">${icon('book')}<select id="deck" aria-label="当前学习词库">
+ const picker=`<label class="deck-picker">${icon('stack')}<select id="deck" aria-label="当前学习词库">
   ${Object.entries(deckLabels).map(([id,label])=>`<option value="${id}" ${id===state.settings.deck?'selected':''}>${label}</option>`).join('')}
   </select>${icon('chevron')}</label>`;
- const date=new Intl.DateTimeFormat('zh-CN',{month:'long',day:'numeric',weekday:'short'}).format(new Date());
- const header=head('','今日学习','',`${picker}${btn('widget',`${icon('widget')}${desktop?'桌面悬浮窗':'预览悬浮窗'}`,'button subtle')}`,date);
+ const header=`<header class="study-head">
+    <h1 class="sr-only" tabindex="-1">今日学习</h1>${picker}
+    ${taskSummary(progress,st,q.filter(item=>state.cards[item.id]).length)}
+   </header>`;
  if(!schedule.words.length)return header+emptyDeck();
  return `${header}
- ${taskSummary(progress,st,q.filter(item=>state.cards[item.id]).length)}
  ${w?`<div class="study-workspace">
-  <section class="word-inspector" aria-label="单词预览">${inspector(w,index,q.length)}</section>
-  <section class="queue-panel" aria-label="学习队列">
-   <div class="section-heading"><h2>${icon('list')}学习队列 <span>${q.length}</span></h2>
-    ${btn('nav:review','从队首开始','text-button','aria-label="开始今天的学习（从队首开始）"')}
+  <section class="word-inspector" tabindex="-1" aria-label="单词预览">${inspector(w,index,q.length)}</section>
+  <details class="queue-panel study-panel">
+   <summary class="study-control">${icon('list')}单词列表</summary>
+   <div class="queue-sheet">
+    <div class="section-heading"><h2>学习队列</h2>
+     ${btn('nav:review','从队首开始','text-button','aria-label="开始今天的学习（从队首开始）"')}
+    </div>
+    <div class="queue-list" data-deck="${state.settings.deck}">${queueRows(q)}</div>
+    <footer class="study-lead">${deckLabels[state.settings.deck]} · 今天可学 ${q.length} 词</footer>
    </div>
-   <div class="queue-list" data-deck="${state.settings.deck}">${queueRows(q)}</div>
-   <div class="queue-footer">${btn('nav:library','查看词库'+icon('arrow'),'text-button')}</div>
-  </section>
- </div>`:studyBreak(schedule,progress)}
- <footer class="study-lead"><span>${deckLabels[state.settings.deck]} · 今天可学 ${q.length} 词</span>
- ${!desktop?'<span class="preview-notice">浏览器预览版 · 桌面版支持跨应用悬浮</span>':''}</footer>
- <div class="mobile-week">${weekView()}</div>`;
+  </details>
+ </div>`:studyBreak(schedule,progress)}`;
 }
 
 function refreshStudyClock(){
@@ -410,8 +444,11 @@ function wordBack(w){
 }
 function reviewView(){
  const schedule=studySchedule(),q=queue(state),progress=dailyProgress(state);
- const header=head('','单词卡','',`<span class="review-progress">今日达标 <b>${progress.done} / ${progress.target}</b>
-  <progress value="${progress.done}" max="${progress.target||1}" aria-label="今日达标"></progress></span><span class="pill">待学 ${q.length} 词</span>`);
+ const header=`<header class="study-head">
+   <h1 tabindex="-1">单词卡</h1>
+   <span class="review-progress">今日达标 <b>${progress.done} / ${progress.target}</b></span>
+   ${btn('nav:today',icon('close')+'退出专注','study-control','aria-label="退出专注，返回今日" title="退出专注 (Esc)"')}
+ </header>`;
  if(!schedule.words.length){waitingForReview=false;return header+emptyDeck();}
  if(!q.length){waitingForReview=true;return header+studyBreak(schedule,progress);}
  if(waitingForReview){
@@ -421,18 +458,12 @@ function reviewView(){
  }
  const w=currentWord();
  return `${header}<div class="review-workspace">
-  <section class="flashcard ${revealed?'is-revealed':''}">
-   ${cardTop(w)}
-   <div class="preview-face">
-    ${wordTitle(w)}
-    ${revealed?wordBack(w):`<div class="recall-prompt">先回想一下，这个词是什么意思？</div>`}
-   </div>
-   ${revealed?'':bay+`<div class="review-actions">${btn('flip',icon('eye')+'显示答案 <kbd>Space</kbd>','button primary')}</div>`}
-  </section>
-  ${revealed?`<div class="rating-label">刚才回忆得怎么样？<span>选择后保存并前往下一词</span></div>
-   <div class="ratings">${intervals(state,w.id).map(({rating,ms},i)=>btn(`rate:${rating}`,
-     `<span><kbd>${rating}</kbd>${['忘记了','有点费劲','记得','很轻松'][i]}</span><small>${dt(ms)}后复习</small>`,`rating rating-${rating}`)).join('')}</div>`:
-    '<p class="keyboard-hint">按空格键翻面，按 1–4 记录回忆程度</p>'}
+  ${studyFace(w,revealed,false)}
+  <footer class="focus-footer">
+   <span>待学 ${q.length} 词</span>
+   <span class="keyboard-hint">${revealed?'按 1–4 评分并继续':'按空格键显示答案'}</span>
+   <span class="keyboard-hint">Esc 退出</span>
+  </footer>
  </div>`;
 }
 
@@ -453,7 +484,7 @@ function updateLibraryResults() {
 function rewards(){
  const shortfall=Math.max(0,100-state.coins);
  const estimate=shortfall?`还差 ${shortfall} 分。按每日学习 6 分计算约需 ${Math.ceil(shortfall/6)} 天，每天再完成两局合格游戏最快 ${Math.ceil(shortfall/10)} 天。`:'当前余额已足够兑换一张壁纸。';
- return `${head('','奖励')}<div class="reward-account"><div><span>可用积分</span><strong>${state.coins}</strong></div><p>每日学习任务 +6 · 前两局合格游戏各 +2 · 每天最多 10 分</p></div><div class="reward-list"><section><div class="reward-ticket" aria-hidden="true">+2<small>机会</small></div><div class="reward-description"><h3>复活券</h3><p>游戏机会用完后恢复 2 次。已持有 ${state.tickets} 张。</p></div>${btn('buyTicket','8 积分 · 兑换','button primary',state.coins<8?'disabled':'')}</section></div><h2 class="reward-heading">壁纸 <small>100 分 / 张</small></h2><p class="footnote">${estimate} 壁纸可下载为 4K PNG。</p><div class="wallpaper-catalog">${WALLPAPERS.map(t=>{const owned=state.unlocks.includes('wallpaper-'+t.id);return `<section><div class="wallpaper-thumb">${wallpaperSvg(t.id,640,360)}</div><div><h3>${t.name}</h3>${owned?btn('wallpaper:'+t.id,'下载 4K 壁纸','button subtle'):btn('purchase:wallpaper-'+t.id,'100 积分 · 解锁','button subtle',state.coins<100?'disabled':'')}</div></section>`;}).join('')}</div><h2 class="reward-heading">配色 <small>只改变强调色，保留中性背景</small></h2><div class="reward-list compact">${THEMES.map(t=>{const owned=t.price===0||state.unlocks.includes(t.id),active=state.settings.theme===t.id;return `<section><div class="palette-chip" style="--chip:${t.color};--chip-soft:${t.soft}"><i></i><i></i><i></i></div><div class="reward-description"><h3>${t.name}</h3><p>${t.price===0?'默认可用':owned?'已永久解锁':t.price+' 积分 · 永久解锁'}</p></div>${owned?btn('theme:'+t.id,active?'使用中':'使用'+t.name,'button subtle',active?'disabled':''):btn('purchase:'+t.id,t.price+' 积分 · 解锁','button subtle',state.coins<t.price?'disabled':'')}</section>`;}).join('')}</div><h2 class="reward-heading">贴纸 <small>显示在侧栏和悬浮窗，随时可以取下</small></h2><div class="reward-list compact">${STICKERS.map(t=>{const owned=state.unlocks.includes('sticker-'+t.id),active=state.settings.sticker===t.id;return `<section><div class="sticker-sample">${stickerSvg(t.id)}</div><div class="reward-description"><h3>${t.name}</h3><p>${t.description}</p></div>${owned?btn('sticker:'+(active?'none':t.id),active?'取下贴纸':'贴上'+t.name,'button subtle'):btn('purchase:sticker-'+t.id,t.price+' 积分 · 解锁','button subtle',state.coins<t.price?'disabled':'')}</section>`;}).join('')}</div>`;}
+ return `${head('','奖励')}<div class="reward-account"><div class="balance"><span>可用积分</span><strong>${state.coins}</strong></div><p>每日学习任务 +6 · 前两局合格游戏各 +2 · 每天最多 10 分</p></div><div class="reward-list"><section><div class="reward-ticket" aria-hidden="true">+2<small>机会</small></div><div class="reward-description"><h3>复活券</h3><p>游戏机会用完后恢复 2 次。已持有 ${state.tickets} 张。</p></div>${btn('buyTicket','8 积分 · 兑换','button primary',state.coins<8?'disabled':'')}</section></div><h2 class="reward-heading">壁纸 <small>100 分 / 张</small></h2><p class="footnote">${estimate} 壁纸可下载为 4K PNG。</p><div class="wallpaper-catalog">${WALLPAPERS.map(t=>{const owned=state.unlocks.includes('wallpaper-'+t.id);return `<section><div class="wallpaper-thumb">${wallpaperSvg(t.id,640,360)}</div><div><h3>${t.name}</h3>${owned?btn('wallpaper:'+t.id,'下载 4K 壁纸','button subtle'):btn('purchase:wallpaper-'+t.id,'100 积分 · 解锁','button subtle',state.coins<100?'disabled':'')}</div></section>`;}).join('')}</div><h2 class="reward-heading">配色 <small>只改变强调色，保留中性背景</small></h2><div class="reward-list compact">${THEMES.map(t=>{const owned=t.price===0||state.unlocks.includes(t.id),active=state.settings.theme===t.id;return `<section><div class="palette-chip" style="--chip:${t.color};--chip-soft:${t.soft}"><i></i><i></i><i></i></div><div class="reward-description"><h3>${t.name}</h3><p>${t.price===0?'默认可用':owned?'已永久解锁':t.price+' 积分 · 永久解锁'}</p></div>${owned?btn('theme:'+t.id,active?'使用中':'使用'+t.name,'button subtle',active?'disabled':''):btn('purchase:'+t.id,t.price+' 积分 · 解锁','button subtle',state.coins<t.price?'disabled':'')}</section>`;}).join('')}</div><h2 class="reward-heading">贴纸 <small>显示在导航栏和悬浮窗，随时可以取下</small></h2><div class="reward-list compact">${STICKERS.map(t=>{const owned=state.unlocks.includes('sticker-'+t.id),active=state.settings.sticker===t.id;return `<section><div class="sticker-sample">${stickerSvg(t.id)}</div><div class="reward-description"><h3>${t.name}</h3><p>${t.description}</p></div>${owned?btn('sticker:'+(active?'none':t.id),active?'取下贴纸':'贴上'+t.name,'button subtle'):btn('purchase:sticker-'+t.id,t.price+' 积分 · 解锁','button subtle',state.coins<t.price?'disabled':'')}</section>`;}).join('')}</div>`;}
 
 function settings(){const p=state.settings;return `${head('MAKE YOURSELF AT HOME','让它待在舒服的位置。','设置会自动保存。悬浮窗只在你需要时出现。')}<div class="settings-list">${voiceSettings()}<section><h3>桌面小窗</h3><div class="setting-row"><div><strong>自由移动与缩放</strong><p>拖动顶部移动小窗，拉动边缘调整大小。位置和大小自动保存，最小 200 × 112。</p></div>${btn('widget',desktop?'显示 / 隐藏小窗':'预览悬浮窗','button subtle')}</div><div class="setting-row"><div><strong>快速定位</strong><p>点一下移到角落，之后仍能自由拖动。</p></div><div class="corners">${cornerButtons()}</div></div><div class="setting-row"><label for="display">显示器</label><select id="display" ${!desktop?'disabled':''}><option value="primary">主显示器</option>${displayList.map(d=>`<option value="${esc(d.id)}" ${p.display===d.id?'selected':''}>${esc(d.label)}</option>`).join('')}</select></div><div class="setting-row"><label for="opacity">不透明度 <span>${Math.round(p.opacity*100)}%</span></label><input id="opacity" type="range" min="0.65" max="1" step="0.05" value="${p.opacity}"></div><div class="setting-row"><label for="rotate">自动换词间隔<p>鼠标停留、正在回忆时暂停；自动换词不计入学习。</p></label><select id="rotate">${[30,60,120,300].map(v=>`<option value="${v}" ${p.rotateSeconds===v?'selected':''}>${v<60?v+' 秒':v/60+' 分钟'}</option>`).join('')}</select></div><div class="setting-row"><label for="startup">登录 Mac 后自动开启<p>安装版生效，启动时仅显示小窗。</p></label><input type="checkbox" role="switch" id="startup" ${p.launchAtLogin?'checked':''} ${!desktop?'disabled':''}></div><div class="setting-row"><label for="show-widget">显示悬浮窗</label><input type="checkbox" role="switch" id="show-widget" ${p.widget?'checked':''} ${!desktop?'disabled':''}></div></section><section><h3>学习节奏</h3><div class="setting-row"><label for="new-limit">每天最多几个新词？<p>到期复习不受新词数量限制。${currentNewLimit(state)!==p.newLimit?'今日仍为 '+currentNewLimit(state)+' 个，新上限 '+p.newLimit+' 个从明天起生效。':''}</p></label><select id="new-limit">${[5,10,15,20,30,50,...(![5,10,15,20,30,50].includes(p.newLimit)?[p.newLimit]:[])].map(v=>`<option value="${v}" ${p.newLimit===v?'selected':''}>${v} 个</option>`).join('')}</select></div><div class="setting-row"><div><strong>间隔重复</strong><p>采用 FSRS 间隔重复，目标记忆保持率 90%。这是调度目标，并非学习效果保证。</p></div><span class="pill">已启用</span></div></section><section><h3>数据管理</h3><div class="setting-row"><div><strong>词库与学习记录</strong><p>无需账户，离线可用。备份包含学习进度、收藏和奖励。</p></div><div class="button-row">${btn('export','导出备份','button subtle')}${btn('restore','恢复备份','button subtle')}</div></div><div class="setting-row"><div><strong>导入自己的词表</strong><p>支持 JSON、CSV。包含释义、常用搭配及中英例句。</p></div>${btn('template','下载词表模板','button subtle')}</div></section></div><p class="footnote">拾词 v${esc(buildVersion)} · ${esc(runtimeLabel(desktop?.runtime))}。英语发音使用系统语音，离线发音需已安装本地英语声音。</p>`;}
 function widgetWords() {
@@ -664,15 +695,17 @@ function render(){if(!state)return;
  }
  const previousModalControl = root.querySelector('.modal')?.contains(document.activeElement)
    ? document.activeElement?.dataset.action : null;
+ const queueExpanded=root.querySelector('.queue-panel')?.open;
  const oldQueue=root.querySelector('.queue-list');
  const queueTop=oldQueue?.scrollTop||0;
  const queueFocus=oldQueue?.contains(document.activeElement)?document.activeElement.dataset.action:null;
  const taskExpanded=root.querySelector('.daily-task-strip')?.open;
- document.body.classList.toggle('reduce-motion',state.settings.reduceMotion);document.body.dataset.theme=state.settings.theme;const palette=THEMES.find(t=>t.id===state.settings.theme)||THEMES[0];document.body.style.setProperty('--green',palette.color);document.body.style.setProperty('--soft',palette.soft);document.body.classList.toggle('widget-mode',isWidget);const focus=document.activeElement?.id;const val=focus==='spelling'?document.activeElement.value:null;const start=focus==='search'?document.activeElement.selectionStart:null;if(isWidget)root.innerHTML=widgetView();else root.innerHTML=`<div class="app-frame ${desktop?'desktop':'browser'}">${nav()}<main>${({today,review:reviewView,games,library,rewards,settings,widgetPreview:previewView}[route]||today)()}</main></div>${floating&&!detail?previewFrame():''}${detail?modal():''}`;if(detail){
+ document.body.classList.toggle('reduce-motion',state.settings.reduceMotion);document.body.dataset.theme=state.settings.theme;const palette=THEMES.find(t=>t.id===state.settings.theme)||THEMES[0];document.body.style.setProperty('--green',palette.color);document.body.style.setProperty('--soft',palette.soft);document.body.classList.toggle('widget-mode',isWidget);const focus=document.activeElement?.id;const val=focus==='spelling'?document.activeElement.value:null;const start=focus==='search'?document.activeElement.selectionStart:null;if(isWidget)root.innerHTML=widgetView();else root.innerHTML=`<div class="app-frame ${desktop?'desktop':'browser'}">${nav()}<main data-page="${route}">${({today,review:reviewView,games,library,rewards,settings,widgetPreview:previewView}[route]||today)()}</main></div>${floating&&!detail?previewFrame():''}${detail?modal():''}`;if(detail){
    const oldControl = previousModalControl && root.querySelector('.modal [data-action="' + CSS.escape(previousModalControl) + '"]');
    (oldControl || root.querySelector('.modal button'))?.focus({preventScroll:true});
  }if(focus&&!detail){const e=document.getElementById(focus);if(e){e.focus();if(val!==null)e.value=val;if(start!==null)e.setSelectionRange(start,start);}}const newQueue=root.querySelector('.queue-list');
  if(newQueue&&oldQueue?.dataset.deck===newQueue.dataset.deck){
+  if(queueExpanded)newQueue.closest('details').open=true;
   if(queueFocus)newQueue.querySelector(`[data-action="${CSS.escape(queueFocus)}"]`)?.focus({preventScroll:true});
   newQueue.scrollTop=queueTop;
  }
@@ -759,7 +792,21 @@ async function handle(action, fromWidget = isWidget || route==='widgetPreview'){
  }
  if(name==='widgetKnow'){await gradeWidget(Number(id));return;}
  if(name==='rate'&&fromWidget){if(widgetSession.revealed)await gradeWidget(Number(id));return;}
- if(name==='rate'){const w=currentWord();if(!w||!revealed)return;const r=await act({type:'review',id:w.id,rating:Number(id)});if(r){revealed=false;selected=null;window.scrollTo(0,0);if(r.reward)toast('今日学习任务完成 +6 积分');else if(!r.scheduled)toast('练习完成，下次复习时间不变');else if(Number(id)===1)toast(`已记录「忘记了」，${dueLabel(Date.parse(state.cards[w.id].due))}再复习 ${w.word}。`);}render();return;}
+ if(name==='rate'||name==='gradePreview'){
+  const preview=name==='gradePreview';
+  if(preview?(route!=='today'||!inspectRevealed):(route!=='review'||!revealed))return;
+  const w=preview?queue(state).find(word=>word.id===inspectId):currentWord();
+  if(!w)return;
+  const r=await act({type:'review',id:w.id,rating:Number(id)});
+  if(r){
+   inspectId=null;inspectRevealed=false;revealed=false;selected=null;
+   window.scrollTo(0,0);
+   if(r.reward)toast('今日学习任务完成 +6 积分');
+   else if(!r.scheduled)toast('练习完成，下次复习时间不变');
+   else if(Number(id)===1)toast(`已记录「忘记了」，${dueLabel(Date.parse(state.cards[w.id].due))}再复习 ${w.word}。`);
+  }
+  render();return;
+ }
  if(name==='favorite'){
   const keepFocus=!detail&&document.activeElement?.dataset.action===action;
   await act({type:'favorite',id});render();
@@ -841,9 +888,20 @@ async function handle(action, fromWidget = isWidget || route==='widgetPreview'){
  if(name==='export'){if(desktop){if(await desktop.exportBackup())toast('备份已导出');}else download(`wordnook-backup-${dayKey()}.json`,JSON.stringify(state,null,2));return;}
  if(name==='template'){const w={word:'noteworthy',pos:'adj.',meaning:'值得注意的',phrase:'a noteworthy change',phraseZh:'值得注意的变化',example:'We noticed a noteworthy change in the results.',exampleZh:'我们注意到结果出现了值得关注的变化。',topic:'学术'},keys=['word','pos','meaning','phrase','phraseZh','example','exampleZh','topic'];download('wordnook-import-template.csv','\uFEFF'+keys.join(',')+'\n'+keys.map(k=>'"'+String(w[k]).replaceAll('"','""')+'"').join(','),'text/csv;charset=utf-8');}
 }
-document.addEventListener('click',e=>{
- const rules=root.querySelector('.daily-task-strip[open]');
- if(rules&&!rules.contains(e.target))rules.open=false;
+function dismissOutsideStudyPanels(e){
+ for(const panel of root.querySelectorAll('.study-panel[open]')){
+  if(!panel.contains(e.target))closeStudyPanel(panel);
+ }
+}
+document.addEventListener('click',dismissOutsideStudyPanels,true);
+document.addEventListener('focusin',dismissOutsideStudyPanels);
+root.addEventListener('toggle',e=>{
+ if(!e.target.matches('.queue-panel[open]'))return;
+ const list=e.target.querySelector('.queue-list');
+ const item=list.querySelector('.current');
+ if(!item)return;
+ const bounds=list.getBoundingClientRect(),row=item.getBoundingClientRect();
+ if(row.top<bounds.top||row.bottom>bounds.bottom)list.scrollTop+=row.top-bounds.top;
 },true);
 root.addEventListener('click',e=>{const target=e.target.closest('[data-action]');if(target&&!target.disabled){e.preventDefault();handle(target.dataset.action, Boolean(target.closest('.widget-shell'))).catch(err=>toast(err.message));}});
 root.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='answer-form')handle('submitAnswer');});
@@ -866,15 +924,19 @@ root.addEventListener('input',e=>{
 });
 root.addEventListener('change',async e=>{if(e.target.id==='topic'){wordLibrary.setTopic(e.target.value);updateLibraryResults();return;}if(e.target.id==='deck'){wordLibrary.switchDeck();inspectId=null;inspectRevealed=false;}if(e.target.id==='accent'){await act({type:'settings',patch:{accent:e.target.value,voice:''}});render();return;}const map={voice:['voice',e.target.value],deck:['deck',e.target.value],display:['display',e.target.value],opacity:['opacity',Number(e.target.value)],rotate:['rotateSeconds',Number(e.target.value)],startup:['launchAtLogin',e.target.checked],'show-widget':['widget',e.target.checked],'new-limit':['newLimit',Number(e.target.value)]};if(map[e.target.id]){const [key,value]=map[e.target.id];await act({type:'settings',patch:key==='display'?{display:value,widgetX:null,widgetY:null}:{[key]:value}});render();}});
 document.addEventListener('keydown',e=>{
- if(e.key==='Escape'&&root.querySelector('.daily-task-strip[open]')&&!detail){
-  const rules=root.querySelector('.daily-task-strip');
-  rules.open=false;rules.querySelector('summary').focus();return;
+ const panel=root.querySelector('.study-panel[open]');
+ if(e.key==='Escape'&&panel&&!detail){
+  e.preventDefault();closeStudyPanel(panel,true);return;
  }
  if(e.key==='Escape'&&detail){e.preventDefault();closeDialog();return;}
  if(detail&&e.key==='Tab'){const els=[...document.querySelectorAll('.modal button,.modal input')].filter(x=>!x.disabled),first=els[0],last=els.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();last?.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first?.focus();}return;}
  if(detail||/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName)||e.metaKey||e.ctrlKey||e.altKey)return;
  if(isWidget||route==='widgetPreview'||e.target.closest('.widget-shell')){widgetKeyboard(e);return;}
- if(route==='today'&&['ArrowUp','ArrowDown'].includes(e.key)&&document.activeElement?.matches('.queue-item')){
+ if(route==='review'&&e.key==='Escape'){e.preventDefault();handle('nav:today');return;}
+ if(route==='today'&&panel?.matches('.queue-panel')&&['ArrowUp','ArrowDown'].includes(e.key)){
+  if(!document.activeElement?.matches('.queue-item')){
+   e.preventDefault();panel.querySelector('.queue-item.current')?.focus();return;
+  }
   e.preventDefault();
   const words=queue(state);
   const index=words.findIndex(w=>'inspect:'+w.id===document.activeElement.dataset.action);
@@ -883,7 +945,16 @@ document.addEventListener('keydown',e=>{
   root.querySelector('.queue-item.current')?.focus({preventScroll:true});
   return;
  }
- if(route==='review'){if(e.code==='Space'&&document.activeElement?.closest('button,a,summary,[role="button"]'))return;if(e.code==='Space'&&!revealed){e.preventDefault();handle('flip');}else if(revealed&&/^[1-4]$/.test(e.key))handle(`rate:${e.key}`);}
+ if(route==='today'&&!panel&&inspectId){
+  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
+   e.preventDefault();handle(e.key==='ArrowLeft'?'step:-1':'step:1');return;
+  }
+  if(e.code==='Space'&&!e.target.closest('button,a,summary,[role="button"]')){
+   e.preventDefault();if(!e.repeat)handle('inspectMeaning');return;
+  }
+  if(inspectRevealed&&!e.repeat&&/^[1-4]$/.test(e.key))handle('gradePreview:'+e.key);
+ }
+ if(route==='review'){if(e.code==='Space'&&document.activeElement?.closest('button,a,summary,[role="button"]'))return;if(e.code==='Space'&&!revealed){e.preventDefault();handle('flip');}else if(revealed&&!e.repeat&&/^[1-4]$/.test(e.key))handle(`rate:${e.key}`);}
  else if(route==='games'&&state.game&&!state.game.feedback&&['flight','fishing'].includes(state.game.mode)){if(['ArrowLeft','ArrowRight','Space'].includes(e.code)){e.preventDefault();if(e.code==='Space')arcade.fire();else arcade.move(e.code==='ArrowLeft'?-.1:.1);}if(e.code==='KeyP'){e.preventDefault();arcade.toggle();}}
  else if(route==='games'&&!state.game?.completed&&state.game&&/^[1-4]$/.test(e.key)){
    const g=state.game,id=g.questions[g.index]?.options[Number(e.key)-1];
@@ -891,7 +962,16 @@ document.addEventListener('keydown',e=>{
    else if(id&&g.mode==='meaning'&&!g.feedback)handle('answer:'+id);
  }
 });
-function receiveState(s){if(s.revision<state.revision)return;if(selected&&s.cards[selected]?.last_review!==state.cards[selected]?.last_review){revealed=false;selected=null;}state=s;render();}
+function receiveState(s){
+ if(s.revision<state.revision)return;
+ if(inspectId&&s.cards[inspectId]?.last_review!==state.cards[inspectId]?.last_review){
+  inspectId=null;inspectRevealed=false;
+ }
+ if(selected&&s.cards[selected]?.last_review!==state.cards[selected]?.last_review){
+  revealed=false;selected=null;
+ }
+ state=s;render();
+}
 const arcade=createArcade({getState:()=>state,getRoute:()=>route,toast,answer:async(answer,timeout,g)=>{await act({type:'answer',gameId:g.id,index:g.index,answer,timeout});renderGameStep();}});
 try{
   let pendingState=null;
