@@ -1,4 +1,5 @@
 import {test,expect} from '@playwright/test';
+import {initialState,queue} from '../src/core.js';
 test('learn, persist, browse, and synchronize the widget',async({page,context})=>{
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await page.goto('/');await expect(page.getByRole('heading',{name:'今日学习'})).toBeVisible();
@@ -44,23 +45,28 @@ test('in-page widget, deck selection, collectibles, and speech status',async({pa
 });
 
 test('study dashboard protects recall, starts the selected word and keeps the queue in place',async({page})=>{
+ // The default ten now fit in a single desktop view. Exercise a longer queue.
+ const seed=initialState();
+ seed.settings.newLimit=20;
+ const last=queue(seed).at(-1);
+ await page.addInitScript(s=>localStorage.setItem('wordnook-v1',JSON.stringify(s)),seed);
  await page.clock.install();
  await page.goto('/');
  await expect(page.locator('.word-inspector .meaning')).toHaveCount(0);
- const row=page.locator('[data-action="inspect:beneficial"]');
+ const row=page.locator(`[data-action="inspect:${last.id}"]`);
  await row.scrollIntoViewIfNeeded();
  const offset=await page.locator('.queue-list').evaluate(el=>el.scrollTop);
  expect(offset).toBeGreaterThan(0);
  await row.click();
  await expect(row).toBeFocused();
- await expect(page.locator('.word-inspector .word-title')).toContainText('beneficial');
+ await expect(page.locator('.word-inspector .word-title')).toContainText(last.word);
  await page.clock.runFor(31000);
  await expect(row).toBeFocused();
  expect(await page.locator('.queue-list').evaluate(el=>el.scrollTop)).toBe(offset);
  await page.getByRole('button',{name:'看释义',exact:true}).click();
- await expect(page.locator('.word-inspector .meaning')).toContainText('有益');
+ await expect(page.locator('.word-inspector .meaning')).toContainText(last.meaning);
  await page.getByRole('button',{name:'练这个词'}).click();
- await expect(page.locator('.flashcard h2')).toHaveText('beneficial');
+ await expect(page.locator('.flashcard h2')).toHaveText(last.word);
  await expect(page.locator('.flashcard .meaning')).toHaveCount(0);
  const star=page.getByRole('button',{name:'收藏单词'});
  await star.focus();await page.keyboard.press('Space');

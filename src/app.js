@@ -9,6 +9,8 @@ import {wallpaperSvg,wallpaperPng} from './wallpapers.js';
 import {gameViews} from './game-ui.js';
 import {createArcade} from './arcade.js';
 import './workspace.css';
+import './collections.css';
+import {bookplate,bay} from './coast.js';
 import './study.css';
 import './widget-controls.css';
 import {THEMES,STICKERS,WALLPAPERS} from './rewards.js';
@@ -203,10 +205,7 @@ function nav(){
  const active=r=>route===r?'aria-current="page"':'';
  return `<aside class="sidebar">
   <div class="brand">
-   <div class="app-mark" aria-hidden="true"><svg viewBox="0 0 36 36" fill="currentColor">
-    <path d="M5 8.5Q12 8 17 13V28Q12 23 5 23Z"/><path opacity=".72" d="M31 8.5Q24 8 19 13V28Q24 23 31 23Z"/>
-    <path d="M19 12Q21 7 27 5V19L19 26Z"/>
-   </svg></div>
+   <div class="app-mark" aria-hidden="true">${bookplate}</div>
    <span>拾词<small>Wordnook</small></span>${wornSticker()}
    ${btn('nav:settings',icon('settings'),'mobile-settings icon-button',`aria-label="偏好设置" ${active('settings')}`)}
   </div>
@@ -271,7 +270,9 @@ function studyBreak(schedule,progress){
  ${taskAllowancePrompt()}<div class="button-row">${btn('nav:games','打开小游戏','button subtle')}</div></section>`;
 }
 function wordTitle(w){
- return `<div class="word-title"><h2 lang="en">${esc(w.word)}</h2>
+ const length=Array.from(w.word).length;
+ const size=length>14?'long':length>9?'medium':'short';
+ return `<div class="word-title" data-length="${size}"><h2 lang="en">${esc(w.word)}</h2>
   ${btn('speak:'+w.id,icon('sound'),'icon-button listen','aria-label="朗读单词" title="朗读单词"')}</div>`;
 }
 function cardTop(w){
@@ -282,20 +283,20 @@ function cardTop(w){
 function inspector(w, index, count){
  const backward=btn('step:-1',icon('up'),'icon-button','aria-label="上一个词"'+(!index?' disabled':''));
  const forward=btn('step:1',icon('down'),'icon-button','aria-label="下一个词"'+(index===count-1?' disabled':''));
- return `<div class="section-heading"><h2>${icon('cards')}单词预览</h2>
-   <div class="stepper">${backward}<span aria-live="polite">${index+1} / ${count}</span>${forward}</div></div>
-  <div class="inspector-content ${inspectRevealed?'is-revealed':''}">
+ return `<div class="inspector-content ${inspectRevealed?'is-revealed':''}">
    ${cardTop(w)}
    <div class="preview-face">
     ${wordTitle(w)}
-    ${inspectRevealed?wordBack(w):`<div class="grammar">${esc(w.pos)}</div>`}
+    ${inspectRevealed?wordBack(w):`<div class="grammar" lang="en">${esc(w.pos)}</div>`}
    </div>
+   ${inspectRevealed?'':bay}
    <div class="inspector-actions">
+    <div class="stepper">${backward}<span aria-live="polite">${index+1} / ${count}</span>${forward}</div>
     ${btn('inspectMeaning',icon('eye')+(inspectRevealed?'收起释义':'看释义'),'button subtle',`aria-expanded="${inspectRevealed}"`)}
-    ${btn('studyWord:'+w.id,'练这个词','button primary')}
+    ${btn('studyWord:'+w.id,'练这个词'+icon('arrow'),'button primary')}
    </div>
   </div>
-  <p class="inspector-footer">预览不计入学习进度，练习后评分才会记录。</p>`;
+  <p class="inspector-footer">预览不计入进度，练习后评分才会记录。</p>`;
 }
 const queuePageSize=50;
 function queueRows(q){
@@ -306,7 +307,7 @@ function queueRows(q){
   return `<button class="queue-item ${active?'current':''}" aria-pressed="${active}" data-action="inspect:${esc(item.id)}">
    <span class="queue-index">${String(first+i+1).padStart(2,'0')}</span>
    <strong lang="en">${esc(item.word)}</strong><small>${state.cards[item.id]?'复习':esc(item.topic)}</small>
-   ${icon('down')}</button>`;
+   </button>`;
  }).join('');
  const more=first+queuePageSize<q.length;
  return (first?btn('queuePage:'+(first-1),'上一页','text-button'):'')+rows+
@@ -350,8 +351,8 @@ function taskSummary(progress,st,due){
  return `<div class="study-summary">
   <details class="daily-task-strip">
    <summary>
-    <span class="progress-ring" aria-hidden="true" style="--filled:${percent}%">${icon(paid?'check':'target')}</span>
     <span class="metric"><span>今日达标 ${icon('chevron')}</span><strong>${done} <small>/ ${target} 词</small></strong></span>
+    <span class="daily-line" aria-hidden="true" style="--filled:${percent}%"></span>
     ${paid?'<span class="earned">已领取 6 分</span>':''}
    </summary>
    <div class="task-rules">
@@ -359,9 +360,9 @@ function taskSummary(progress,st,due){
     <p>完成今日任务得 6 分。今日合格游戏 ${games} / 2 局，每局另得 2 分。</p>
    </div>
   </details>
-  <div class="metric"><span>${icon('history')}待复习</span><strong>${due}<small> 词</small></strong></div>
-  <div class="metric"><span>${icon('addBook')}已接触新词</span><strong>${st.today.newCount} <small>/ ${currentNewLimit(state)}${extra?' + '+extra:''}</small></strong></div>
-  <div class="metric total"><span>${icon('book')}累计学过</span><strong>${st.seen} <small>/ ${st.total}</small></strong></div>
+  <div class="metric"><span>待复习</span><strong>${due}<small> 词</small></strong></div>
+  <div class="metric"><span>已接触新词</span><strong>${st.today.newCount} <small>/ ${currentNewLimit(state)}${extra?' + '+extra:''}</small></strong></div>
+  <div class="metric total"><span>累计学过</span><strong>${st.seen} <small>/ ${st.total}</small></strong></div>
  </div>`;
 }
 function today(){
@@ -377,14 +378,14 @@ function today(){
  return `${header}
  ${taskSummary(progress,st,q.filter(item=>state.cards[item.id]).length)}
  ${w?`<div class="study-workspace">
+  <section class="word-inspector" aria-label="单词预览">${inspector(w,index,q.length)}</section>
   <section class="queue-panel" aria-label="学习队列">
    <div class="section-heading"><h2>${icon('list')}学习队列 <span>${q.length}</span></h2>
     ${btn('nav:review','从队首开始','text-button','aria-label="开始今天的学习（从队首开始）"')}
    </div>
    <div class="queue-list" data-deck="${state.settings.deck}">${queueRows(q)}</div>
-   <div class="queue-footer">${btn('nav:library','查看词库','text-button')}</div>
+   <div class="queue-footer">${btn('nav:library','查看词库'+icon('arrow'),'text-button')}</div>
   </section>
-  <section class="word-inspector" aria-label="单词预览">${inspector(w,index,q.length)}</section>
  </div>`:studyBreak(schedule,progress)}
  <footer class="study-lead"><span>${deckLabels[state.settings.deck]} · 今天可学 ${q.length} 词</span>
  ${!desktop?'<span class="preview-notice">浏览器预览版 · 桌面版支持跨应用悬浮</span>':''}</footer>
@@ -405,7 +406,7 @@ function refreshStudyClock(){
 function wordBack(w){
  return `<div class="meaning"><span>${esc(w.pos)}</span> ${esc(w.meaning)}</div>
   <div class="usage"><label>常用搭配</label><strong lang="en">${esc(w.phrase)}</strong><span>${esc(w.phraseZh)}</span></div>
-  <div class="example"><label>例句</label><p lang="en">${esc(w.example)} ${btn(`speak:${w.id}:example`,icon('sound'),'icon-button','aria-label="朗读例句"')}</p><span>${esc(w.exampleZh)}</span></div>`;
+  <div class="example"><div class="example-title">例句 ${btn(`speak:${w.id}:example`,icon('sound'),'icon-button','aria-label="朗读例句"')}</div><p lang="en">${esc(w.example)}</p><span>${esc(w.exampleZh)}</span></div>`;
 }
 function reviewView(){
  const schedule=studySchedule(),q=queue(state),progress=dailyProgress(state);
@@ -426,7 +427,7 @@ function reviewView(){
     ${wordTitle(w)}
     ${revealed?wordBack(w):`<div class="recall-prompt">先回想一下，这个词是什么意思？</div>`}
    </div>
-   ${revealed?'':btn('flip',icon('eye')+'显示答案 <kbd>Space</kbd>','button primary')}
+   ${revealed?'':bay+`<div class="review-actions">${btn('flip',icon('eye')+'显示答案 <kbd>Space</kbd>','button primary')}</div>`}
   </section>
   ${revealed?`<div class="rating-label">刚才回忆得怎么样？<span>选择后保存并前往下一词</span></div>
    <div class="ratings">${intervals(state,w.id).map(({rating,ms},i)=>btn(`rate:${rating}`,

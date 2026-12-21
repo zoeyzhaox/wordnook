@@ -43,9 +43,17 @@ export function createLibraryView({btn, esc, head, dt, icon}) {
         empty = '没有符合当前条件的词。' + btn('clearLibraryFilters', '清除筛选', 'button subtle');
       }
     }
-    return `<div class="word-table"><div class="table-heading"><span>单词 / ${count}</span><span>释义与搭配</span><span>下次复习</span></div>${visible.map(w => {
+    return `<div class="word-table">
+    <div class="table-heading"><span aria-live="polite">单词 <b>${count}</b></span><span>释义与搭配</span><span class="word-topic">主题</span><span>下次复习</span></div>
+    ${visible.map(w => {
       const due = state.cards[w.id]?.due;
-      return `<button class="word-row" data-action="detail:${esc(w.id)}"><strong>${esc(w.word)}<small>${esc(w.pos)}</small></strong><span>${esc(w.meaning)}<small>${esc(w.phrase)}</small></span><span>${due ? dt(Math.max(0, +new Date(due) - Date.now())) : '还未学习'} ${favorites.has(w.id) ? '★' : ''}</span></button>`;
+      const remaining = due ? Math.max(0, +new Date(due) - Date.now()) : null;
+      return `<button class="word-row" data-action="detail:${esc(w.id)}">
+        <strong lang="en">${esc(w.word)}${favorites.has(w.id) ? '<span role="img" aria-label="已收藏">' + icon('star') + '</span>' : ''}<small>${esc(w.pos)}</small></strong>
+        <span>${esc(w.meaning)}<small lang="en">${esc(w.phrase)}</small></span>
+        <span class="word-topic">${esc(w.topic)}</span>
+        <span${remaining === 0 ? ' class="due-now"' : ''}>${remaining === null ? '还未学习' : dt(remaining)}${icon('down')}</span>
+      </button>`;
     }).join('') || `<div class="empty small library-empty">${empty}</div>`}</div>${pages > 1 ? `<nav class="library-pagination" aria-label="词库分页">${btn('libraryPage:-1', '上一页', 'button subtle', page === 0 ? 'disabled' : '')}<span aria-live="polite">第 ${page + 1} / ${pages} 页 · ${start + 1}–${start + visible.length} / ${count} 词</span>${btn('libraryPage:1', '下一页', 'button subtle', page + 1 >= pages ? 'disabled' : '')}</nav>` : ''}`;
   }
 
@@ -70,12 +78,23 @@ export function createLibraryView({btn, esc, head, dt, icon}) {
     if (!topics.includes(topic)) topic = '全部';
     const counts = {all: all.length, custom: state.customWords.length};
     for (const id of ['toefl', 'ielts']) counts[id] = all.filter(w => w.decks?.includes(id)).length;
-    return `${head('', '词库', '', btn('import', '导入词表', 'button subtle'))}
-      <div class="deck-selector"><label for="deck">当前学习词库</label><select id="deck">${decks.map(([id, name]) => `<option value="${id}" ${state.settings.deck === id ? 'selected' : ''}>${name}（${counts[id]}）</option>`).join('')}</select><p>切换后，单词卡、小游戏和小窗使用所选词库。共同词汇共享学习进度。</p></div>
+    const picker = `<label class="deck-picker library-picker">${icon('book')}
+      <select id="deck" aria-label="当前学习词库" aria-describedby="deck-note">
+        ${decks.map(([id, name]) => `<option value="${id}" ${state.settings.deck === id ? 'selected' : ''}>${name}（${counts[id]}）</option>`).join('')}
+      </select>${icon('chevron')}</label>`;
+    return `${head('', '词库', '', picker + btn('import', icon('addBook') + '导入词表', 'button primary'))}
+      <p class="deck-note" id="deck-note">单词卡、小游戏和小窗都使用当前词库。切换词库后，相同单词的进度会保留。</p>
       ${batch ? `<div class="library-batch"><span role="status">已导入 ${batch.ids.size} 个新词，跳过重复 ${batch.skipped} 条。</span>${batch.ids.size && !viewingBatch ? btn('showImportBatch', `查看刚导入的 ${batch.ids.size} 个词`, 'button subtle') : ''}${viewingBatch ? btn('closeImportBatch', '返回当前词库', 'button subtle') : ''}</div>` : ''}
       ${clozePreview(state)}
       ${viewingBatch ? '<h2 class="library-batch-title">本批新增词</h2>' : ''}
-      <div class="library-tools"><input id="search" type="search" aria-label="搜索词库" placeholder="搜索单词、意思或搭配…" value="${esc(query)}"><select id="topic" aria-label="词库主题">${['全部', ...topics].map(t => `<option ${topic === t ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select>${btn('favorites', icon('star') + ' 只看收藏', 'button subtle' + (favoritesOnly ? ' selected' : ''), `aria-pressed="${favoritesOnly}"`)}</div>
+      <div class="library-tools">
+        <label class="library-search">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg>
+          <input id="search" type="search" aria-label="搜索词库" placeholder="搜索单词、释义或搭配" value="${esc(query)}">
+        </label>
+        <select id="topic" aria-label="词库主题">${['全部', ...topics].map(t => `<option value="${esc(t)}" ${topic === t ? 'selected' : ''}>${t === '全部' ? '全部主题' : esc(t)}</option>`).join('')}</select>
+        ${btn('favorites', icon('star') + ' 只看收藏', 'button subtle' + (favoritesOnly ? ' selected' : ''), `aria-pressed="${favoritesOnly}"`)}
+      </div>
       <div id="library-results">${rows(state)}</div><p class="footnote">内置词库为原创基础选词，并非官方必备清单或完整考试词库。可导入自己的 CSV / JSON 词表。</p>`;
   }
 

@@ -1,5 +1,5 @@
 import {test,expect} from '@playwright/test';
-import {initialState,queue} from '../src/core.js';
+import {initialState,queue,transition} from '../src/core.js';
 
 const action = (page,id) => page.locator(`[data-action="${id}"]:visible`).first();
 
@@ -75,10 +75,11 @@ for(const [width,height] of [[320,640],[390,844],[900,670],[1180,800]]){
     await action(page,'flip').click();
     await expect(page.locator('.flashcard h2')).toHaveText('adapt');
     expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(width);
-    if(width===390){
+    if(width<=700){
       const last=await action(page,'rate:4').boundingBox();
       expect(last.y+last.height).toBeLessThan((await page.locator('.sidebar nav').boundingBox()).y);
     }
+    await expect(action(page,'rate:4')).toBeInViewport({ratio:1});
     await action(page,'rate:3').click();
     await expect(page.locator('.review-progress b')).toHaveText('1 / 10');
   });
@@ -103,3 +104,41 @@ for (const mode of ['flight','fishing']) {
     await expect(page.locator('.feedback')).toBeVisible();
   });
 }
+
+test('desktop preview fits the default queue and replaces the illustration on reveal',async({page})=>{
+  await page.goto('/');
+  const list=page.locator('.queue-list');
+  expect(await list.evaluate(el=>el.scrollHeight-el.clientHeight)).toBeLessThanOrEqual(1);
+  const print=page.locator('.word-inspector .coast');
+  await expect(print).toBeVisible();
+  await expect(print).toHaveAttribute('aria-hidden','true');
+  await action(page,'inspectMeaning').click();
+  await expect(print).toHaveCount(0);
+  await expect(page.locator('.word-inspector .example')).toBeVisible();
+  await action(page,'inspectMeaning').click();
+  await expect(print).toBeVisible();
+  await expect(page.locator('.word-inspector .example')).toHaveCount(0);
+});
+
+test('long imported words and existing theme choices survive the new layout',async({page})=>{
+  const word='counterrevolutionaries';
+  const {state}=transition(initialState(),{type:'import',words:[{
+    word,meaning:'反革命者',phrase:'suspected '+word,phraseZh:'被怀疑的反革命者',
+    example:'They were labelled counterrevolutionaries.',exampleZh:'他们被贴上了反革命者的标签。'
+  }]});
+  state.settings.deck='custom';
+  state.unlocks.push('plum');
+  state.settings.theme='plum';
+  await page.addInitScript(s=>localStorage.setItem('wordnook-v1',JSON.stringify(s)),state);
+  await page.goto('/');
+  for(const width of [320,701,1180]){
+    await page.setViewportSize({width,height:740});
+    await expect(page.locator('.word-inspector .word-title h2')).toHaveText(word);
+    await expect(page.locator('body')).toHaveAttribute('data-theme','plum');
+    for(const selector of ['.word-title','.queue-item','.inspector-actions']){
+      const region=page.locator(selector).first();
+      expect(await region.evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1);
+    }
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(width);
+  }
+});
