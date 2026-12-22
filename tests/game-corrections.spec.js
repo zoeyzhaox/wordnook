@@ -25,13 +25,21 @@ test('menu names and geometry, spelling focus, Enter progression',async({page})=
   await expect(page.locator('#spelling')).toBeFocused();
 });
 
-test('center fire hits no unhighlighted target and untimed recall can be skipped',async({page})=>{
+test('fire without an aim is safe, wrong targets still offer skippable untimed recall',async({page})=>{
   await begin(page,'flight');
   await expect(page.locator('.arcade-target.aimed')).toHaveCount(0);
   await page.keyboard.press('Space');
-  await expect(page.locator('.motor-check')).toContainText('没有命中目标');
+  await expect(page.locator('[data-action="arcadeFire"]')).toBeDisabled();
+  expect(await game(page)).toMatchObject({lives:3,feedback:null});
+  const q=(await game(page)).questions[0];
+  const wrong=q.options.findIndex(id=>id!==q.id);
+  await page.keyboard.press(String(wrong+1));
+  await expect(page.locator('.arcade-target').nth(wrong)).toHaveClass(/aimed/);
+  await page.keyboard.press('Space');
+  await expect(page.locator('.motor-check')).toContainText('击中了其他目标');
   const g=await game(page);
-  expect(g.feedback.submitted).toBe('__miss');
+  expect(g.feedback.submitted).toBe(q.options[wrong]);
+  expect(g.lives).toBe(2);
   expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('wordnook-v1')).history.length)).toBe(0);
   await page.getByRole('button',{name:'跳过辨义'}).click();
   await expect(page.locator('[data-action="nextQuestion"]')).toBeFocused();

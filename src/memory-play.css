@@ -1,0 +1,184 @@
+/* Keep the deck in place while individual cards turn and the cue below it changes. */
+.memory-play {
+  --columns: 4;
+  --rows: 2;
+  --gap: clamp(8px,1.3vw,15px);
+  --room: calc(100dvh - var(--bar) - var(--top) - 276px);
+  width: min(100%, 860px);
+  margin-inline: auto;
+}
+.memory-play.cards-4 { --columns: 2; max-width: 550px; }
+.memory-play.cards-6 { --columns: 3; max-width: 700px; }
+.memory-play.cards-10 { --columns: 5; max-width: 950px; }
+.memory-play.cards-12 { --rows: 3; }
+.memory-play .memory-status {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 16px;
+  min-height: 60px;
+  margin: 0;
+  font-size: 14px;
+}
+.memory-play .memory-status span:first-of-type { margin-left: auto; }
+.memory-play .memory-status .combo-burst {
+  position: static;
+  margin: 0;
+  padding: 0;
+  color: var(--accent-ink);
+  background: none;
+  animation: none;
+}
+.memory-play .combo-burst b { margin: 0; font-size: inherit; }
+.memory-play .memory-board {
+  display: grid;
+  grid-template-columns: repeat(var(--columns),minmax(0,1fr));
+  grid-template-rows: repeat(var(--rows),minmax(0,1fr));
+  gap: var(--gap);
+  width: 100%;
+  max-width: none;
+  height: clamp(calc(var(--rows) * 80px), var(--room), calc(var(--rows) * 160px));
+  margin: 0;
+}
+.memory-play .memory-card {
+  position: relative;
+  container-type: inline-size;
+  min-width: 0;
+  height: 100%;
+  border: 0;
+  background: none;
+  border-radius: 7px;
+  outline-offset: 1px;
+  padding: 0;
+  touch-action: manipulation;
+  user-select: none;
+}
+.memory-play .memory-card:disabled { opacity: 1; }
+.memory-play .memory-card .memory-inner {
+  display: block;
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform: none;
+  transition: none;
+}
+.memory-play .memory-card :is(.memory-back,.memory-front) {
+  display: flex;
+  position: absolute;
+  inset: 0;
+  transform: none;
+  align-items: center;
+  justify-content: safe center;
+  border-radius: 7px;
+  text-align: center;
+}
+.memory-play .memory-card .memory-back {
+  background: var(--wash);
+  color: var(--accent-ink);
+  border: 1px solid color-mix(in srgb,var(--green) 20%,white);
+  box-shadow: 0 2px 0 var(--line);
+  font: 400 clamp(24px, 18cqw, 36px)/1 var(--dictionary);
+  letter-spacing: -.035em;
+  font-variant-numeric: tabular-nums;
+}
+.memory-play .memory-back small {
+  position: absolute;
+  inset: 9px auto auto 11px;
+  font: 600 12px/1 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+  letter-spacing: .03em;
+}
+.memory-play .memory-card.opposite .memory-back { border-color: var(--green); }
+.memory-play .memory-card:is(:focus-visible,:active):enabled .memory-back {
+  border-color: var(--green);
+  background: var(--soft);
+}
+@media (hover: hover) {
+  .memory-play .memory-card:hover:enabled .memory-back {
+    border-color: var(--green);
+    background: var(--soft);
+  }
+}
+.memory-play .memory-card .memory-front {
+  padding: 6px;
+  background: white;
+  border: 2px solid var(--green);
+  color: var(--ink);
+  font-size: clamp(13px,9cqw,19px);
+  line-height: 1.35;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.memory-play .memory-front [lang=en] {
+  font: 600 clamp(14px,11cqw,24px)/1.15 var(--dictionary);
+  letter-spacing: -.015em;
+}
+.memory-play .memory-card.matched .memory-front {
+  border: 1px solid var(--line);
+  background: white;
+  color: var(--muted);
+}
+.memory-play .memory-card.matched::after {
+  content: '';
+  width: 9px;
+  height: 5px;
+  position: absolute;
+  inset: 9px 8px auto auto;
+  transform: rotate(-45deg);
+  border: solid var(--green);
+  border-width: 0 0 2px 2px;
+}
+.memory-play .memory-card.missed .memory-front { border-color: var(--danger); }
+.memory-play .memory-response {
+  margin-top: 18px;
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+.memory-play .memory-guide,.memory-play .memory-feedback {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  max-width: none;
+  font-size: 14px;
+}
+.memory-play .memory-guide,.memory-play .memory-feedback p { color: var(--muted); }
+.memory-play .memory-keys { font-size: 13px; }
+.memory-play .memory-feedback:is(.again,.good) { background: none; border: 0; }
+.memory-play .memory-feedback strong { color: var(--accent-ink); }
+.memory-play .memory-feedback.again strong { color: var(--danger); }
+.memory-play .memory-feedback p { overflow-wrap: anywhere; margin: 2px 0 0; }
+.memory-play .memory-feedback .button { margin: 0; flex-shrink: 0; }
+
+@media (max-width:700px) {
+  .memory-play { --gap: 8px; --room: calc(100dvh - var(--bar) - var(--top) - 238px); }
+  .memory-play .memory-status { min-height: 44px; font-size: 12px; gap: 10px; }
+  .memory-play .memory-board { height: clamp(calc(var(--rows) * 58px),var(--room),calc(var(--rows) * 128px)); }
+  .memory-play .memory-back small { inset: 7px auto auto 7px; font-size: 10px; }
+  .memory-play .memory-card.matched::after { inset: 6px 5px auto auto; width: 7px; height: 4px; }
+  .memory-play .memory-response { margin-top: 10px; padding-top: 8px; }
+  .memory-play .memory-guide,.memory-play .memory-feedback { gap: 6px; font-size: 13px; }
+  .memory-play .memory-feedback p { font-size: 12px; line-height: 1.3; }
+  .app-frame main .memory-play .memory-feedback .button { font-size: 12px; padding-inline: 8px; min-height: 42px; }
+  .memory-play .memory-keys { display: none; }
+}
+@media (max-width:540px) {
+  .memory-play.cards-6 { --columns: 2; --rows: 3; }
+  .memory-play.cards-8 { --columns: 2; --rows: 4; }
+  .memory-play.cards-10 { --columns: 2; --rows: 5; }
+  .memory-play.cards-12 { --columns: 3; --rows: 4; }
+}
+@container (max-width:119px) {
+  .memory-play .memory-card .memory-front { padding: 3px; line-height: 1.28; }
+  .memory-play .memory-front [lang=en] { font-size: clamp(12px,13.5cqw,14px); }
+}
+@media (prefers-reduced-motion:no-preference) {
+  body:not(.reduce-motion) .memory-play .turned .memory-inner { animation: memory-turn .17s ease-out; }
+}
+@keyframes memory-turn {
+  from { transform: rotateY(-78deg); }
+  to { transform: rotateY(0); }
+}

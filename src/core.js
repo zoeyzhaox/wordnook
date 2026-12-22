@@ -66,11 +66,29 @@ function review(s,id,rating,source,now) {
   if(task.ids.length&&task.done.length===task.ids.length&&!task.paid){task.paid=true;s.coins+=6;reward=6;}
   return {scheduled:true,reward};
 }
-const shuffle = arr => arr.map(x=>({x,r:Math.random()})).sort((a,b)=>a.r-b.r).map(v=>v.x);
+function shuffle(words){
+  const items=words.slice();
+  for(let i=items.length-1;i>0;i--){
+    const j=Math.floor(Math.random()*(i+1));
+    [items[i],items[j]]=[items[j],items[i]];
+  }
+  return items;
+}
 export function spellingPrompt(word,round){
  const letters=[...word].map((c,i)=>/[a-z]/i.test(c)?i:-1).filter(i=>i>=0);
  const hidden=round===0?letters.slice(-Math.min(2,Math.max(1,letters.length-1))):round===1?letters.slice(1):letters;
  return {mask:[...word].map((c,i)=>hidden.includes(i)?'_':c).join(''),answer:hidden.map(i=>word[i]).join(''),hidden};
+}
+function spellingText(text){
+  return text.normalize('NFKC').toLowerCase().replace(/[‘’ʼ]/g,"'").replace(/[‐‑‒–—−]/g,'-').replace(/\s+/g,' ').trim();
+}
+function checkSpelling(word,round,answer){
+  const typed=spellingText(answer);
+  if(!/[a-z]/.test(typed)) throw Error('请先输入英文字母');
+  const prompt=spellingPrompt(word,round);
+  // On mobile a keyboard may insert punctuation inside the blank, e.g. n’t for ca_'_.
+  const gap=word.slice(prompt.hidden[0],prompt.hidden.at(-1)+1);
+  return [prompt.answer,gap,word].some(candidate=>spellingText(candidate)===typed);
 }
 export function ensureDailyTask(s,now=Date.now()){
  const d=s.daily[dayKey(now)]||={reviews:0,newCount:0,words:[]};
@@ -85,13 +103,40 @@ export function gamePool(s,now=Date.now(),mixSeen=false){
   const seen=deckWords(s).filter(w=>s.cards[w.id]&&!dueIds.has(w.id));
   return [...due,...(mixSeen?shuffle(seen):seen)];
 }
+// Treat shared definitions as a collision even if only one sense overlaps,
+// e.g. assess (评估) and evaluate (评价；评估) must not compete in one question.
+function senses(word){
+  const label=word.meaning.normalize('NFKC').toLowerCase().replace(/\s+/g,' ').trim();
+  const parts=label.split(/[;,、/]/).map(part=>part.trim()).filter(Boolean);
+  return parts.length?parts:[label];
+}
+function distinctChoices(words,limit){
+  const used=new Set(),choices=[];
+  for(const word of words){
+    const parts=senses(word);
+    if(parts.some(part=>used.has(part)))continue;
+    parts.forEach(part=>used.add(part));
+    choices.push(word);
+    if(choices.length===limit)break;
+  }
+  return choices;
+}
+export function memoryPool(words){
+  const chosen=distinctChoices(words,6);
+  if(chosen.length===6||chosen.length===words.length)return chosen;
+  // Prefer two separate cards over one broad definition covering both.
+  const narrow=words.map(word=>({word,count:senses(word).length}))
+    .sort((a,b)=>a.count-b.count||a.word.id.localeCompare(b.word.id)).map(item=>item.word);
+  const alternate=distinctChoices(narrow,6);
+  return alternate.length>chosen.length?alternate:chosen;
+}
 function settleGame(s,g,now){
   if(g.settled)return;
   g.finishBonus=g.retry?0:completeGameReward(s,g,now);
   g.earned+=g.finishBonus;
   g.settled=true;
 }
-function gameBonus(){return 0;}
+const lastMemoryBoard=g=>g.level===2||g.board.length/2===g.pool.length;
 function completeGameReward(s,g,now){const d=s.daily[dayKey(now)]||={reviews:0,newCount:0,words:[]};d.rewardGames||=[];if(d.rewardGames.includes(g.id)||d.rewardGames.length>=2)return 0;const valid=g.mode==='memory'?g.score>=2:g.questions.length>=4&&g.score>=Math.ceil(g.questions.length/2);if(!valid)return 0;d.rewardGames.push(g.id);s.coins+=2;return 2;}
 function makeBoard(g){const ids=g.pool.slice(0,[2,4,6][g.level]);g.board=shuffle(ids.flatMap(id=>[{id,side:'en'},{id,side:'zh'}]));g.open=[];g.matched=[];g.feedback=null;g.stageComplete=false;g.stageBonus=0;}
 // Match whole English terms; a substring of a larger word or compound is not a spelling prompt.
@@ -250,27 +295,32 @@ export function transition(state,action,now=Date.now()) {
     case 'restore': {const restored=validateState(action.state);restored.revision=state.revision+1;restored.settings.launchAtLogin=state.settings.launchAtLogin;return {state:restored,result:{}};}
     case 'startGame':
     case 'retryMistakes': {
-      let mode=action.mode, retryWords=null;
+      let mode=action.mode, retryWords=null, deck=s.settings.deck;
       if(action.type==='retryMistakes'){
         const previous=s.game;
         if(!previous?.completed || previous.id!==action.gameId) throw Error('请从本局结果选择错词');
         mode=previous.mode==='phrase'?'phrase':'meaning';
+        deck=previous.deck??deck;
         const ids=new Set((previous.mistakes||[]).map(m=>m.id));
         retryWords=wordsFor(s).filter(w=>ids.has(w.id));
       }
       if(!['meaning','phrase','flight','fishing','memory'].includes(mode)) throw Error('游戏不存在');
-      const pool=retryWords || gamePool(s,now,true);
+      const pool=retryWords || gamePool(s,now,mode!=='memory');
       const eligible=mode==='phrase'?pool.filter(w=>phraseWordIndex(w.phrase,w.word)>=0):pool;
       const chosen=retryWords?eligible:shuffle(eligible.slice(0,24)).slice(0,mode==='phrase'?4:8);
       if(!chosen.length) throw Error('当前没有可练习的词，请检查词库与今日新词上限');
-      const options=retryWords?wordsFor(s):deckWords(s);
-      const questions=chosen.map(w=>({id:w.id,round:0,options:shuffle([w,...shuffle(options.filter(x=>x.id!==w.id&&x.meaning!==w.meaning)).slice(0,3)]).map(x=>x.id)}));
+      const options=deckWords({...s,settings:{...s.settings,deck}});
+      const questions=chosen.map(w=>({
+        id:w.id,round:0,options:shuffle(distinctChoices([w,...shuffle(options)],4)).map(x=>x.id)
+      }));
       const spellingRounds=retryWords?[2]:[0,1,2];
-      s.game={id:crypto.randomUUID(),mode,index:0,lives:3,score:0,streak:0,bestStreak:0,earned:0,feedback:null,completed:false,mistakes:[],retry:!!retryWords,
+      s.game={id:crypto.randomUUID(),mode,deck,index:0,lives:3,score:0,streak:0,bestStreak:0,earned:0,feedback:null,completed:false,mistakes:[],retry:!!retryWords,
         questions:mode==='phrase'?spellingRounds.flatMap(round=>questions.filter((q,i)=>spellingPrompt(chosen[i].word,round).hidden.length).map(q=>({...q,round}))):questions};
       if(mode==='memory'){
-        const unique=shuffle(pool).filter((w,i,ws)=>ws.findIndex(x=>x.meaning===w.meaning)===i).slice(0,6);
-        if(unique.length<2) throw Error('记忆配对至少需要两个不同释义的可练习词');
+        // Use the menu's pool as a fallback if the random draw found fewer disjoint pairs.
+        const offered=memoryPool(pool),draw=memoryPool(shuffle(pool));
+        if(offered.length<2) throw Error('记忆配对至少需要两个不同释义的可练习词');
+        const unique=draw.length<offered.length?shuffle(offered):draw.slice(0,offered.length);
         s.game.pool=unique.map(w=>w.id);s.game.level=0;s.game.moves=0;s.game.stageComplete=false;makeBoard(s.game);
       }
       break;
@@ -283,9 +333,7 @@ export function transition(state,action,now=Date.now()) {
       const arcade=['flight','fishing'].includes(g.mode);
       const motorMiss=arcade&&(action.timeout===true||answer==='__miss');
       if(!motorMiss&&g.mode!=='phrase'&&!q.options.includes(answer)) throw Error('请选择本题显示的选项');
-      const prompt=spellingPrompt(w.word,q.round);
-      // A player may type just the missing letters or the full word in the final round.
-      const correct=g.mode==='phrase'?answer===prompt.answer.toLowerCase()||(q.round===2&&answer===w.word.toLowerCase()):!motorMiss&&answer===w.id;
+      const correct=g.mode==='phrase'?checkSpelling(w.word,q.round,answer):!motorMiss&&answer===w.id;
       if(correct){g.score++;g.streak++;}else{g.streak=0;g.lives--;}
       g.bestStreak=Math.max(g.bestStreak,g.streak);
       const guided=g.mode==='phrase'&&q.round<2;
@@ -323,7 +371,12 @@ export function transition(state,action,now=Date.now()) {
     }
     case 'memoryFlip': {
       const g=s.game,i=action.card;
-      if(!g||g.mode!=='memory'||g.id!==action.gameId||g.level!==action.level||g.completed||g.stageComplete||g.open.length>=2||!Number.isInteger(i)||!g.board[i]||g.open.includes(i)||g.matched.includes(g.board[i].id)) throw Error('当前不能翻这张卡');
+      if(!g||g.mode!=='memory'||g.id!==action.gameId||g.level!==action.level||g.completed||g.stageComplete||
+        !Number.isInteger(i)||!g.board[i]||g.open.includes(i)||g.matched.includes(g.board[i].id)) throw Error('当前不能翻这张卡');
+      if(g.open.length===2){
+        if(!g.feedback?.correct)throw Error('请先盖回这两张卡');
+        g.open=[];
+      }
       g.feedback=null;g.open.push(i);
       if(g.open.length===2){g.moves++;const a=g.board[g.open[0]],b=g.board[g.open[1]],correct=a.id===b.id&&a.side!==b.side;
         if(correct){g.matched.push(a.id);g.streak++;g.score++;g.bestStreak=Math.max(g.bestStreak,g.streak);}else{
@@ -335,15 +388,22 @@ export function transition(state,action,now=Date.now()) {
           }
         }
         g.feedback={correct,ids:[a.id,b.id],reward:0,bonus:0,scheduled:false};
-        if(g.matched.length===g.board.length/2){g.stageComplete=true;g.stageBonus=gameBonus(s,'memory:'+g.level,2*(g.level+1),now);g.earned+=g.stageBonus;}
+        if(g.matched.length===g.board.length/2){
+          g.stageComplete=true;
+          // The final match earns the reward, even if the player exits from the header.
+          if(lastMemoryBoard(g))settleGame(s,g,now);
+        }
       }break;
     }
     case 'memoryContinue': {
-      const g=s.game;if(!g||g.mode!=='memory'||g.id!==action.gameId||g.level!==action.level||g.open.length!==2||g.stageComplete)throw Error('请先翻两张卡');g.open=[];g.feedback=null;break;
+      const g=s.game;
+      if(!g||g.mode!=='memory'||g.id!==action.gameId||g.level!==action.level||g.completed||
+        (action.moves!==undefined&&g.moves!==action.moves)||g.open.length!==2||g.stageComplete)throw Error('请先翻两张卡');
+      g.open=[];g.feedback=null;break;
     }
     case 'memoryNext': {
       const g=s.game;if(!g||g.mode!=='memory'||g.id!==action.gameId||!g.stageComplete||g.completed)throw Error('请先完成本关');
-      if(g.level===2||g.board.length/2===g.pool.length){g.completed=true;g.finishBonus=completeGameReward(s,g,now);g.earned+=g.finishBonus;}else {g.level++;makeBoard(g);}break;
+      if(lastMemoryBoard(g)){settleGame(s,g,now);g.completed=true;}else {g.level++;makeBoard(g);}break;
     }
     case 'revive': {
       const g=s.game;if(!g||g.mode==='memory'||g.lives!==0||g.completed||s.tickets<1) throw Error('当前无法复活');

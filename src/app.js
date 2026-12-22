@@ -8,6 +8,7 @@ import {runtimeLabel} from './runtime-info.js';
 import {wallpaperSvg,wallpaperPng} from './wallpapers.js';
 import {gameViews} from './game-ui.js';
 import {createArcade} from './arcade.js';
+import {createGameControls} from './game-controls.js';
 import './workspace.css';
 import './collections.css';
 import {pronunciation} from './pronunciation.js';
@@ -21,7 +22,7 @@ const isWidget=mode==='widget';
 const desktop=window.desktop;
 const widgetSession = {revealed:false,deck:null,id:null,browsing:false,correction:null,menu:false,hiddenUntil:0,rotatedAt:Date.now()};
 let floating=false;
-let state,inspectId=null,route=(mode==='preview'||window.WORDNOOK_PREVIEW)?'widgetPreview':(window.WORDNOOK_ROUTE||'today'),selected=null,revealed=false,detail=null,busy=false,toastTimer,paused=false,displayList=[],restoreFile=null;
+let state,inspectId=null,route=(mode==='preview'||window.WORDNOOK_PREVIEW)?'widgetPreview':(window.WORDNOOK_ROUTE||(mode==='games'?'games':'today')),selected=null,revealed=false,detail=null,busy=false,toastTimer,paused=false,displayList=[],restoreFile=null;
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const icons={today:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/>',cards:'<rect x="6" y="3" width="14" height="18" rx="2"/><path d="M3 6v12M10 8h6m-6 4h4"/>',game:'<path d="M7 7h10c3 0 5 9 3 11-2 2-4-2-5-2H9c-1 0-3 4-5 2C2 16 4 7 7 7Z"/><path d="M7 10v5m-2.5-2.5h5m6.5-1h.01m2 3h.01"/>',book:'<path d="M12 5v16M3 4c4-1 6 0 9 1 3-1 5-2 9-1v15c-4-1-6 0-9 2-3-2-5-3-9-2Z"/>',gift:'<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v9h14v-9M12 8v13M12 8C2 8 7 0 12 8c5-8 10 0 0 0Z"/>',settings:'<circle cx="12" cy="12" r="3"/><path d="m9 3 6 0 1 3 3 1 2 5-2 5-3 1-1 3H9l-1-3-3-1-2-5 2-5 3-1Z"/>',sound:'<path d="m3 9 4 0 5-4v14l-5-4H3Zm13-2c3 3 3 7 0 10m3-13c5 5 5 11 0 16"/>',arrow:'<path d="M4 12h15m-6-6 6 6-6 6"/>',leaf:'<path d="M20 3C7 1 1 8 5 15s17 2 15-12ZM5 20 16 8"/>',pin:'<path d="m8 3 8 0-1 6 4 4H5l4-4-1-6Zm4 10v8"/>',star:'<path d="m12 3 3 6 6 1-4.5 4.5 1 6-5.5-3-5.5 3 1-6L3 10l6-1Z"/>',close:'<path d="m6 6 12 12M6 18 18 6"/>',check:'<path d="m5 12 4 4 10-10"/>'};
 Object.assign(icons,{
@@ -467,14 +468,11 @@ function reviewView(){
  </div>`;
 }
 
-function renderGameStep(){
+function renderGameStep(options){
   render();
-  if(route!=='games'||detail)return;
-  if(!state.game?.feedback)window.scrollTo(0,0);
-  const target=document.querySelector('.motor-check .choice, .feedback [data-action="nextQuestion"], .revive-row [data-action="endGame"], #spelling:not(:disabled), .finish [data-action="retryMistakes"], .finish-actions button');
-  target?.focus();
+  if(route==='games'&&!detail)gameControls.step(options);
 }
-function games(){return gameViews({state,esc,btn,head,wordsFor});}
+function games(){return gameViews({state,esc,btn,head,wordsFor,deckLabels,icon,untimed:gameControls.getUntimed()});}
 const wordLibrary = createLibraryView({btn, esc, head, dt, icon});
 function library() { return wordLibrary.view(state); }
 function updateLibraryResults() {
@@ -680,6 +678,11 @@ function closeDialog() {
   modalOpener = null;
   resetDialog();
   render();
+  if(opener?.gameId===state.game?.id&&opener?.gameId){
+   if(opener.resumeArcade&&arcade.isPaused())arcade.toggle();
+   gameControls.step();
+   return;
+  }
   const matches = opener ? root.querySelectorAll('[data-action="' + CSS.escape(opener.action) + '"]') : [];
   const trigger = matches[opener?.index];
   (trigger || document.getElementById('search') || document.querySelector('main h1'))?.focus({preventScroll:true});
@@ -687,7 +690,13 @@ function closeDialog() {
 function fileErrorView() {
   return fileError ? '<p class="file-error" role="alert">' + esc(fileError) + '</p>' : '';
 }
-function modal(){if(detail==='import')return `<div class="modal-shade"><section class="modal" role="dialog" aria-modal="true" aria-label="导入词表">${btn('closeModal',icon('close'),'close icon-button','aria-label="关闭"')}<span class="eyebrow">YOUR OWN COLLECTION</span><h2>导入词表</h2><p>支持 UTF-8 CSV 或 JSON，最多 5,000 个词。已有单词自动跳过。</p><p>每个词需有中英例句、搭配与中文释义。模板含一条可以替换的示例。搭配需包含单词原形。例如 art class 会生成 ___ class，artificial light 不含独立的 art。</p>${fileErrorView()}<div class="button-row">${btn('template','下载 CSV 模板','button subtle')}${btn('chooseImport','选择词表文件','button primary')}</div></section></div>`;if(detail==='restore')return `<div class="modal-shade"><section class="modal" role="dialog" aria-modal="true" aria-label="恢复备份">${btn('closeModal',icon('close'),'close icon-button','aria-label="关闭"')}<h2>恢复到备份中的进度？</h2><p>恢复将替换当前词库、进度、收藏与奖励。建议先导出当前备份。</p>${fileErrorView()}<div class="button-row">${btn('export','先导出当前备份','button subtle')}${btn('chooseRestore','选择备份','button primary')}</div>${restoreFile?`<p>已验证：${esc(restoreFile.name)}</p>${btn('confirmRestore','确认替换当前进度','button danger')}`:''}</section></div>`;const w=wordsFor(state).find(w=>w.id===detail);if(!w)return '';return `<div class="modal-shade"><section class="modal" role="dialog" aria-modal="true" aria-label="单词详情">${btn('closeModal',icon('close'),'close icon-button','aria-label="关闭"')}<span class="eyebrow">${esc(w.topic)}</span><div class="word-title"><h2>${esc(w.word)}</h2>${btn(`speak:${w.id}`,icon('sound'),'icon-button','aria-label="朗读单词"')}</div>${wordBack(w)}${btn(`favorite:${w.id}`,`${icon('star')} ${state.favorites.includes(w.id)?'取消收藏':'收藏这个词'}`,'button subtle')}</section></div>`;}
+function modal(){
+ if(detail==='leaveGame')return `<div class="modal-shade"><section class="modal leave-game" role="dialog" aria-modal="true" aria-label="结束本局">
+  <h2>要结束这一局吗？</h2>
+  <p>已提交的答案会保留。想稍后继续，也可以先切到其他页面。</p>
+  <div class="finish-actions">${btn('closeModal','继续玩','button primary')+btn('confirmEnd','确认结束','button subtle')}</div>
+ </section></div>`;
+ if(detail==='import')return `<div class="modal-shade"><section class="modal" role="dialog" aria-modal="true" aria-label="导入词表">${btn('closeModal',icon('close'),'close icon-button','aria-label="关闭"')}<span class="eyebrow">YOUR OWN COLLECTION</span><h2>导入词表</h2><p>支持 UTF-8 CSV 或 JSON，最多 5,000 个词。已有单词自动跳过。</p><p>每个词需有中英例句、搭配与中文释义。模板含一条可以替换的示例。搭配需包含单词原形。例如 art class 会生成 ___ class，artificial light 不含独立的 art。</p>${fileErrorView()}<div class="button-row">${btn('template','下载 CSV 模板','button subtle')}${btn('chooseImport','选择词表文件','button primary')}</div></section></div>`;if(detail==='restore')return `<div class="modal-shade"><section class="modal" role="dialog" aria-modal="true" aria-label="恢复备份">${btn('closeModal',icon('close'),'close icon-button','aria-label="关闭"')}<h2>恢复到备份中的进度？</h2><p>恢复将替换当前词库、进度、收藏与奖励。建议先导出当前备份。</p>${fileErrorView()}<div class="button-row">${btn('export','先导出当前备份','button subtle')}${btn('chooseRestore','选择备份','button primary')}</div>${restoreFile?`<p>已验证：${esc(restoreFile.name)}</p>${btn('confirmRestore','确认替换当前进度','button danger')}`:''}</section></div>`;const w=wordsFor(state).find(w=>w.id===detail);if(!w)return '';return `<div class="modal-shade"><section class="modal" role="dialog" aria-modal="true" aria-label="单词详情">${btn('closeModal',icon('close'),'close icon-button','aria-label="关闭"')}<span class="eyebrow">${esc(w.topic)}</span><div class="word-title"><h2>${esc(w.word)}</h2>${btn(`speak:${w.id}`,icon('sound'),'icon-button','aria-label="朗读单词"')}</div>${wordBack(w)}${btn(`favorite:${w.id}`,`${icon('star')} ${state.favorites.includes(w.id)?'取消收藏':'收藏这个词'}`,'button subtle')}</section></div>`;}
 function render(){if(!state)return;
  if (composingSearch && route === 'library' && document.activeElement?.id === 'search' && !detail) {
    pendingLibraryRefresh = true;
@@ -714,7 +723,7 @@ function render(){if(!state)return;
   if(active)newQueue.scrollTop=Math.max(0,active.getBoundingClientRect().bottom-newQueue.getBoundingClientRect().bottom);
  }
  if(taskExpanded&&root.querySelector('.daily-task-strip'))root.querySelector('.daily-task-strip').open=true;
- arcade.refresh();placement.mount();}
+ arcade.refresh();gameControls.refresh(state.game);placement.mount();}
 function download(name,text,type='application/json'){const url=URL.createObjectURL(new Blob([text],{type}));const a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 function parseCSV(text){const rows=[];let row=[],field='',quoted=false;for(let i=0;i<text.length;i++){const c=text[i];if(c==='"'){if(quoted&&text[i+1]==='"'){field+='"';i++;}else quoted=!quoted;}else if(c===','&&!quoted){row.push(field);field='';}else if((c==='\n'||c==='\r')&&!quoted){if(c==='\r'&&text[i+1]==='\n')i++;row.push(field);if(row.some(Boolean))rows.push(row);row=[];field='';}else field+=c;}if(quoted)throw Error('CSV 中存在未闭合的引号');row.push(field);if(row.some(Boolean))rows.push(row);const headers=rows.shift()?.map(h=>h.replace(/^\uFEFF/,'').trim());if(!headers)throw Error('词表为空');return rows.map(r=>Object.fromEntries(headers.map((h,i)=>[h,r[i]||''])));}
 function pickFile(kind) {
@@ -836,6 +845,12 @@ async function handle(action, fromWidget = isWidget || route==='widgetPreview'){
  }
  if(name==='detail'){openDialog(id,action);return;}
  if(name==='closeModal'){closeDialog();return;}
+ if(name==='confirmEnd'&&detail==='leaveGame'){
+  const gameId=modalOpener?.gameId;
+  resetDialog();modalOpener=null;
+  if(gameId&&state.game?.id===gameId&&!state.game.completed)await act({type:'endGame',gameId});
+  renderGameStep();return;
+ }
  if(name==='favorites'){wordLibrary.toggleFavorites();render();document.querySelector('[data-action="favorites"]')?.focus({preventScroll:true});return;}
  if(name==='clearLibraryFilters'){wordLibrary.clearFilters();render();document.getElementById('search')?.focus();return;}
  if(name==='showImportBatch'||name==='closeImportBatch'){wordLibrary.showBatch(name==='showImportBatch');render();document.getElementById('search')?.focus();return;}
@@ -846,9 +861,25 @@ async function handle(action, fromWidget = isWidget || route==='widgetPreview'){
    firstWord?.focus({preventScroll:true});firstWord?.scrollIntoView({block:'nearest'});
    return;
  }
- if(name==='motion'){await act({type:'settings',patch:{reduceMotion:!state.settings.reduceMotion}});render();return;}
- if(['arcadeFire','arcadeLeft','arcadeRight','arcadePause'].includes(name)){if(name==='arcadeFire')await arcade.fire();else if(name==='arcadePause')arcade.toggle();else arcade.move(name==='arcadeLeft'?-.1:.1);return;}
- if(['memoryFlip','memoryContinue','memoryNext'].includes(name)){const g=state.game;if(g)await act({type:name,gameId:g.id,level:g.level,card:Number(id)});render();return;}
+ if(name==='motion'){
+  await act({type:'settings',patch:{reduceMotion:!state.settings.reduceMotion}});render();
+  root.querySelector('.arcade-stage')?.focus({preventScroll:true});
+  return;
+ }
+ if(['arcadeFire','arcadeLeft','arcadeRight','arcadePause'].includes(name)){
+  if(name==='arcadeFire')await arcade.fire();
+  else if(name==='arcadePause'){
+   arcade.toggle();
+   root.querySelector('.arcade-stage:not(.arcade-paused)')?.focus({preventScroll:true});
+  }else arcade.move(name==='arcadeLeft'?-1:1);
+  return;
+ }
+ if(['memoryFlip','memoryContinue','memoryNext'].includes(name)){
+  const g=state.game;
+  const auto=id==='auto',restore=!auto||!!document.activeElement.closest('.memory-play');
+  if(g&&await act({type:name,gameId:g.id,level:g.level,moves:g.moves,card:Number(id)}))renderGameStep({auto,restore});
+  return;
+ }
  if(name==='start'){if(await act({type:'startGame',mode:id}))renderGameStep();return;}
  if(name==='retryMistakes'){if(await act({type:name,gameId:state.game?.id}))renderGameStep();return;}
  if(name==='check'||name==='skipCheck'){
@@ -856,8 +887,31 @@ async function handle(action, fromWidget = isWidget || route==='widgetPreview'){
    if(g&&await act({type:'checkMeaning',gameId:g.id,index:g.index,answer:id,skip:name==='skipCheck'}))renderGameStep();
    return;
  }
- if(name==='answer'||name==='submitAnswer'){const g=state.game;if(!g)return;const answer=name==='answer'?id:document.querySelector('#spelling')?.value;if(!answer?.trim()){toast('先填一个答案吧');return;}await act({type:'answer',gameId:g.id,index:g.index,answer});renderGameStep();return;}
- if(['nextQuestion','revive','endGame'].includes(name)){await act({type:name});renderGameStep();return;}
+ if(name==='answer'||name==='submitAnswer'){
+  const g=state.game;
+  if(!g||g.completed||g.feedback)return;
+  const input=document.querySelector('#spelling');
+  const answer=name==='answer'?id:input?.value;
+  if(name==='submitAnswer'&&!/[a-z]/i.test((answer||'').normalize('NFKC'))){
+   toast('请先输入英文字母');input?.focus();return;
+  }
+  if(await act({type:'answer',gameId:g.id,index:g.index,answer}))renderGameStep();
+  return;
+ }
+ if(['nextQuestion','revive','endGame'].includes(name)){
+  const g=state.game;
+  if(!g)return;
+  const inProgress=g.mode==='memory'?g.moves||g.open.length:g.lives&&(g.index||g.feedback||root.querySelector('#spelling')?.value);
+  if(name==='endGame'&&!g.completed&&!g.settled&&inProgress){
+   const resumeArcade=!!root.querySelector('.arcade-stage')&&!arcade.isPaused();
+   arcade.suspend();
+   openDialog('leaveGame',name);
+   Object.assign(modalOpener,{gameId:g.id,resumeArcade});
+   return;
+  }
+  if(await act({type:name,gameId:g.id,index:g.index}))renderGameStep();
+  return;
+ }
  if(name==='buyTicket'||name==='buyForest'){const r=await act({type:'buy',item:name==='buyTicket'?'ticket':'forest'});if(r)toast(name==='buyTicket'?'已兑换 1 张复活券':'青绿配色已解锁');render();return;}
  if(name==='wallpaper'){if(!state.unlocks.includes('wallpaper-'+id)){toast('请先解锁壁纸');return;}const blob=await wallpaperPng(id);download('Wordnook-'+id+'-3840x2160.png',blob,'image/png');return;}
  if(name==='testVoice'){speak('Regular practice helps you remember new words.');return;}
@@ -930,6 +984,7 @@ document.addEventListener('keydown',e=>{
  }
  if(e.key==='Escape'&&detail){e.preventDefault();closeDialog();return;}
  if(detail&&e.key==='Tab'){const els=[...document.querySelectorAll('.modal button,.modal input')].filter(x=>!x.disabled),first=els[0],last=els.at(-1);if(e.shiftKey&&document.activeElement===first){e.preventDefault();last?.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first?.focus();}return;}
+ if(e.target.id==='spelling'&&e.key==='Enter'&&e.repeat){e.preventDefault();return;}
  if(detail||/INPUT|SELECT|TEXTAREA/.test(document.activeElement?.tagName)||e.metaKey||e.ctrlKey||e.altKey)return;
  if(isWidget||route==='widgetPreview'||e.target.closest('.widget-shell')){widgetKeyboard(e);return;}
  if(route==='review'&&e.key==='Escape'){e.preventDefault();handle('nav:today');return;}
@@ -955,12 +1010,7 @@ document.addEventListener('keydown',e=>{
   if(inspectRevealed&&!e.repeat&&/^[1-4]$/.test(e.key))handle('gradePreview:'+e.key);
  }
  if(route==='review'){if(e.code==='Space'&&document.activeElement?.closest('button,a,summary,[role="button"]'))return;if(e.code==='Space'&&!revealed){e.preventDefault();handle('flip');}else if(revealed&&!e.repeat&&/^[1-4]$/.test(e.key))handle(`rate:${e.key}`);}
- else if(route==='games'&&state.game&&!state.game.feedback&&['flight','fishing'].includes(state.game.mode)){if(['ArrowLeft','ArrowRight','Space'].includes(e.code)){e.preventDefault();if(e.code==='Space')arcade.fire();else arcade.move(e.code==='ArrowLeft'?-.1:.1);}if(e.code==='KeyP'){e.preventDefault();arcade.toggle();}}
- else if(route==='games'&&!state.game?.completed&&state.game&&/^[1-4]$/.test(e.key)){
-   const g=state.game,id=g.questions[g.index]?.options[Number(e.key)-1];
-   if(id&&g.feedback?.needsCheck)handle('check:'+id);
-   else if(id&&g.mode==='meaning'&&!g.feedback)handle('answer:'+id);
- }
+ else if(route==='games')gameControls.keydown(e);
 });
 function receiveState(s){
  if(s.revision<state.revision)return;
@@ -972,7 +1022,15 @@ function receiveState(s){
  }
  state=s;render();
 }
-const arcade=createArcade({getState:()=>state,getRoute:()=>route,toast,answer:async(answer,timeout,g)=>{await act({type:'answer',gameId:g.id,index:g.index,answer,timeout});renderGameStep();}});
+const arcade=createArcade({
+ getState:()=>state,getRoute:()=>route,toast,getUntimed:()=>gameControls.getUntimed(),
+ answer:async(answer,timeout,g)=>{
+  if(await act({type:'answer',gameId:g.id,index:g.index,answer,timeout}))renderGameStep();
+ }
+});
+const gameControls=createGameControls({
+ root,arcade,handle,busy:()=>busy,current:()=>route==='games'&&!detail?state?.game:null
+});
 try{
   let pendingState=null;
   const onChange=incoming=>{

@@ -85,225 +85,266 @@
   .app-frame .game-rules { margin-top: 10px; }
 }
 
-/* Round progress, keyboard choices, and answer review */
-.app-frame .game-top {
-  max-width: 720px;
-  gap: 18px;
-  margin: 25px auto 15px;
+.game-rules .play-settings, .untimed-setting, .no-questions, .answer-tools {
+  display: flex; align-items: center; gap: 10px;
 }
-.game-top:has(+ .arcade-question) { max-width: 920px; }
-.game-top .trail-dots { flex: 1; gap: 5px; }
+.game-rules .play-settings { gap: 22px; }
+.game-rules .text-button, .untimed-setting { min-height: 40px; white-space: nowrap; }
+.untimed-setting { font-size: 14px; cursor: pointer; color: var(--ink); }
+.untimed-setting input { margin: 0; width: 17px; height: 17px; accent-color: var(--green); cursor: pointer; }
+.no-questions { padding-block: 14px; color: var(--muted); }
+.app-frame main[data-page=games] :is(button,summary) { touch-action: manipulation; }
+.app-frame main[data-page=games]:has(.game-question) { width: min(780px,100% - 2 * var(--gutter)); }
+.app-frame main[data-page=games]:has(.arcade-question) { width: min(920px,100% - 2 * var(--gutter)); }
+.app-frame main[data-page=games]:has(.game-question) .page-head { border-bottom: 0; height: 68px; }
+.app-frame main[data-page=games] .page-head .pill {
+  font-size: 14px; padding: 0; border: 0; background: none; color: var(--muted);
+}
+.app-frame .game-top { max-width: none; margin: 0 0 4px; gap: 18px; }
+.game-top .trail-dots { flex: 1; gap: 5px; flex-wrap: nowrap; }
 .game-top .trail-dots span {
-  border: 0;
-  background: var(--line);
-  border-radius: 0;
-  height: 3px;
-  width: auto;
-  flex: 1;
+  background: var(--line); border: none; border-radius: 0; height: 4px; width: auto; flex: 1;
 }
 .game-top .trail-dots .here { background: var(--green); }
 .game-top .trail-dots .done { background: var(--ink); }
-.game-top .hearts { color: var(--ink); gap: 5px; }
+.game-top .hearts { color: #c23f39; gap: 5px; }
 .hearts i svg { display: block; }
-.hearts .empty-heart svg { fill: none; }
-.app-frame .game-question:not(.arcade-question) { max-width: 720px; }
+.hearts .empty-heart svg { fill: none; color: #999ba6; }
+.app-frame .combo-burst {
+  background: none; border: none; padding: 0; box-shadow: none; color: var(--accent-ink);
+  position: static; animation: none;
+}
+.app-frame .combo-burst b { font-size: 14px; }
 .game-question,.feedback,.arcade-dashboard strong,.mistake-review li { min-width: 0; overflow-wrap: anywhere; }
-.game-question > h2 { font-family: var(--dictionary,Georgia,serif); color: var(--ink); margin-top: 16px; }
-.game-question > p { font-size: 15px; }
-.game-question > .eyebrow { font-size: 14px; color: var(--muted); }
-.game-question h2 .letter-mask { color: var(--green); }
-.game-question > .game-help { font-size: 14px !important; }
-.page-head:has([data-action=motion]) .pill {
-  font-size: 14px;
-  padding: 0;
-  border: 0;
-  background: transparent;
+.app-frame .game-question { max-width: none; margin: 0; padding: 6px 0 0; }
+.game-question > .eyebrow { font-size: 14px; color: var(--muted); display: block; outline: none; }
+.game-question :is(.choice-word,.motor-check h2) {
+  font: normal clamp(40px,5.2vw,62px)/1.08 var(--dictionary);
+  letter-spacing: -.025em; margin: clamp(27px,6vh,68px) 0 10px;
 }
-.game-question .choice { border-radius: 4px; border-color: var(--line); padding: 16px; font-size: 15px; }
+.game-question :is(h2,.answer-tools,.game-example) .icon-button { color: var(--green); vertical-align: middle; }
+.game-question > p, .game-question .motor-check > p { font-size: 16px; color: var(--muted); margin: 0 0 26px; }
+.game-question .choices { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; }
+.game-question .choice {
+  display: flex; gap: 14px; align-items: center; min-height: 76px; min-width: 0;
+  border: 1px solid #cdd0da; border-radius: 7px; padding: 16px 18px; font-size: 17px; line-height: 1.42;
+}
 .game-question .choice kbd {
-  display: inline-grid;
-  place-items: center;
-  width: 23px;
-  height: 23px;
-  font-size: 12px;
-  color: var(--muted);
-  border-color: var(--line);
-  opacity: 1;
+  display: grid; place-items: center; flex: none; margin: 0; border: 0; padding: 0;
+  background: var(--side); width: 29px; height: 29px; font: 500 14px/1 system-ui;
+  color: var(--muted); opacity: 1;
 }
-.game-question .choice:enabled:hover { background: var(--wash); border-color: var(--green); }
-.game-question .choice.correct { background: var(--soft); border-color: var(--green); color: var(--accent-ink); }
-.choice.correct b { font-size: 12px; }
-.spelling-rounds,.finish-actions,.memory-status { flex-wrap: wrap; }
-.game-question .spelling-rounds { margin: 18px 0; gap: 16px; }
+@media (hover:hover) {
+  .game-question .choice:hover { background: var(--wash); border-color: var(--green); }
+  .game-question .choice:hover kbd { color: white; background: var(--green); }
+}
+.game-question .choice:focus-visible kbd { color: white; background: var(--green); }
+.game-question .feedback.motor-check {
+  background: none; padding: 0; margin-top: 22px; border: none;
+}
+.feedback.motor-check > strong { color: var(--danger); }
+.game-question .motor-check h2 { margin-top: 12px; }
+.feedback.motor-check .text-button { min-height: 44px; margin-top: 8px; }
+.game-question .spelling-rounds { margin: 22px 0 0; gap: 20px; flex-wrap: wrap; }
 .game-question .spelling-rounds span {
-  font-size: 13px;
-  background: none;
-  border: 0;
-  border-radius: 0;
-  padding: 0 0 4px;
+  font-size: 14px; background: none; color: var(--muted);
+  border: 0; border-radius: 0; padding: 0 0 5px;
 }
-.game-question .spelling-rounds .active {
-  border-bottom: 2px solid currentColor;
-  color: var(--accent-ink);
-  font-weight: 600;
+.game-question .spelling-rounds .active { border-bottom: 2px solid; color: var(--accent-ink); font-weight: 600; }
+.game-question h2.phrase-question {
+  font: normal clamp(30px,3.75vw,44px)/1.35 var(--dictionary); margin-top: clamp(22px,4vh,48px);
 }
-.game-question input { font-size: 16px; border-radius: 4px; border-color: var(--line); }
-.app-frame .feedback,.app-frame .memory-feedback {
-  padding: 18px;
-  background: var(--wash);
-  border: 0;
-  border-left: 3px solid var(--green);
-  border-radius: 0;
+.game-question .letter-mask { color: var(--accent-ink); font: inherit; letter-spacing: 0; }
+.letter-mask .gap {
+  display: inline-block; width: .75em; margin-inline: .045em; text-align: center;
+  border-bottom: 2px solid var(--green); line-height: 1.04; font-style: normal;
 }
-.app-frame .feedback.again,.app-frame .memory-feedback.again {
-  background: #fff7f6;
-  border-color: var(--danger);
+.letter-mask .gap:empty::before { content: '\00a0'; }
+.game-question .phrase-zh { margin-bottom: clamp(20px,4vh,42px); }
+#answer-form { max-width: 600px; }
+#answer-form #spelling { min-height: 50px; font-size: 19px; border-radius: 6px; border-color: #b8bbc6; max-width: none; }
+#spelling::placeholder { color: #777881; font-size: 16px; }
+.app-frame main #answer-form button { padding-inline: 24px; font-size: 16px; }
+.game-question #spelling-hint { margin: 14px 0 0; font-size: 14px; }
+
+/* The answer occupies the question area, so the next action stays in view. */
+.app-frame .feedback.result-sheet {
+  padding: 0; margin: 20px 0 0; border: 0; border-radius: 0; background: transparent;
 }
-.feedback .answer-comparison .correct-answer b { color: var(--accent-ink); }
-.feedback .feedback-meta { font-size: 12px; }
-.feedback.motor-check .choices { margin-block: 12px; }
-.finish-actions { display: flex; justify-content: center; gap: 10px; }
+.answer-heading, .answer-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.answer-heading strong { color: var(--success); font-size: 16px; }
+.again .answer-heading strong,.answer-comparison .wrong-choice { color: var(--danger); }
+.answer-tools .bookmark[aria-pressed=true] svg { fill: currentColor; }
+.result-sheet .answer-comparison { margin: 0 0 15px; padding: 10px 0 17px; border: 0; border-bottom: 1px solid var(--line); }
+.result-sheet .correct-answer {
+  margin: 0; font: 400 clamp(32px,4vw,48px)/1.2 var(--dictionary); letter-spacing: -.025em;
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 5px 16px;
+}
+.result-sheet .correct-answer span { letter-spacing: 0; font: 500 19px/1.4 system-ui,sans-serif; }
+.result-sheet .answer-comparison p, .result-sheet .answer-context, .result-sheet .game-example p {
+  font-size: 16px; line-height: 1.5; margin-top: 10px;
+}
+.answer-comparison p label { min-width: 0; font-size: 14px; flex-shrink: 0; }
+.answer-context span { color: var(--muted); margin-left: 8px; }
+.result-sheet .game-example summary { width: fit-content; padding-block: 6px; }
+.result-sheet .game-example { margin-top: 6px; }
+.result-sheet .game-example p:last-of-type { color: var(--muted); }
+.answer-foot { margin-top: 22px; border-top: 1px solid var(--line); padding-top: 18px; color: var(--muted); }
+.answer-foot .revive-row, .finish-actions { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
+.app-frame main .answer-foot .button { min-height: 46px; margin: 0; font-size: 16px; min-width: 130px; }
+.answer-foot .revive-row .button { color: var(--ink); }
+.answer-foot .revive-row .primary { color: #fff; }
+.leave-game .finish-actions { justify-content: end; }
 .finish .finish-stamp { color: var(--green); font-family: var(--dictionary,Georgia,serif); }
 .mistake-review { text-align: left; margin: 18px auto; padding: 16px 0; border-block: 1px solid var(--line); }
 .mistake-review ul { list-style: none; padding: 0; }
-.mistake-review li { margin: 10px 0; display: grid; gap: 3px; }
-.mistake-review li span { font-size: 13px; }
-.app-frame .combo-burst {
-  background: var(--ink);
-  box-shadow: none;
-  border: 0;
-  border-radius: 6px;
-  color: white;
-  top: auto;
-  bottom: 18px;
+.mistake-review li {
+  display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center;
+  gap: 2px 6px; border-top: 1px solid var(--line); padding: 10px 0;
 }
+.mistake-review li b { font: 600 20px/1.2 var(--dictionary); margin-right: 6px; }
+.mistake-review li .icon-button { color: var(--green); }
+.mistake-review li span { grid-column: 1/-1; color: var(--muted); font-size: 14px; }
 
-/* Matching cards */
-.memory-status,.memory-status + .game-help,.memory-board,.memory-feedback {
-  max-width: 850px;
-  margin-inline: auto;
+/* The stage, buttons, and controls use the same space in both arcade modes. */
+.arcade-question .arcade-dashboard { padding: 0; border: 0; margin: 10px 0 14px; background: none; }
+.arcade-dashboard .arcade-clock { font: 500 16px/1.3 system-ui; min-width: 56px; text-align: right; color: var(--accent-ink); }
+.arcade-dashboard .arcade-clock.urgent { font-weight: 700; color: var(--danger); }
+.arcade-dashboard strong { font-size: 24px; line-height: 1.25; }
+.arcade-question .arcade-stage {
+  container-type: inline-size; height: clamp(242px,calc(100dvh - 384px),452px);
+  color: var(--ink); border: 1px solid var(--line); border-radius: 8px;
+  background-color: var(--wash); cursor: crosshair;
 }
-.memory-status + .game-help { margin-inline: auto !important; }
-.memory-status:has(~ .size-4),.game-help:has(+ .size-4),.size-4 + .memory-feedback { max-width: 550px; }
-.memory-board :is(.memory-back,.memory-front) { border-radius: 4px; border-color: var(--line); }
-.memory-board .memory-back {
-  color: var(--ink);
-  background: var(--surface);
-  font: 400 24px/1.3 var(--dictionary,Georgia,serif);
-  font-variant-numeric: tabular-nums;
+.arcade-stage.sky {
+  background-image: radial-gradient(circle, #27305b20 .8px,transparent 1px);
+  background-size: 22px 22px;
 }
-.memory-card:hover:enabled .memory-back { background: var(--soft); border-color: var(--green); }
-.memory-board .memory-card.matched .memory-front { background: var(--soft); border-color: var(--green); }
-.memory-card .memory-front { text-align: center; line-height: 1.4; overflow: auto; justify-content: safe center; }
-
-/* Keep the timer, target and controls together, including on short windows. */
-.arcade-question .arcade-dashboard {
-  padding: 0;
-  border: 0;
-  background: none;
+.arcade-stage.pond {
+  background-color: #edf7f8;
+  background-image: repeating-linear-gradient(0deg,transparent 0,transparent 29px,#427e8c0e 29px,#427e8c0e 30px);
 }
-.arcade-dashboard .arcade-clock { color: var(--accent-ink); font-family: inherit; }
-.arcade-stage {
-  height: clamp(215px,calc(100dvh - 390px),355px);
-  border-radius: 4px;
-  border: 1px solid var(--line);
-  cursor: crosshair;
-}
-.arcade-stage:is(.sky,.pond) { background: var(--surface); color: var(--ink); }
 .arcade-stage .arcade-time-track { background: var(--line); }
-/* The guide follows the same center used by the lane hit test. */
-.arcade-stage .arcade-player::before {
-  content: "";
-  position: absolute;
-  inset: auto auto 108% 50%;
-  height: 360px;
-  border-left: 1px dashed var(--green);
-  opacity: .4;
-  pointer-events: none;
-}
 .arcade-stage .arcade-time-track i { background: var(--green); }
-.arcade-stage .arcade-target {
-  background: var(--ink);
-  border-color: var(--ink);
-  line-height: 1.35;
-  text-wrap: balance;
-  font-size: 14px;
+.arcade-stage .arcade-player { color: var(--ink); bottom: 8px; pointer-events: none; }
+.arcade-stage.has-aim .arcade-player::before {
+  content: ''; position: absolute; inset: auto auto 108% 50%;
+  height: 450px; border-left: 1.5px dashed var(--green); opacity: .48;
 }
-.arcade-stage.pond .arcade-target {
-  max-width: 155px;
-  color: var(--ink);
-  background: var(--surface);
-  border-color: var(--ink);
+.arcade-stage .impact-line { bottom: 0; height: 62px; border-color: #444e7133; background: #ffffff6b; }
+.app-frame main[data-page=games] .arcade-stage .arcade-target {
+  width: min(21%,182px); line-height: 1.25; font-size: 16px; font-weight: 500;
+  padding: 12px 5px; min-height: 50px; text-wrap: balance; transition: none; touch-action: none;
+  opacity: 1; cursor: pointer; color: var(--ink); background: white;
+  border: 1.5px solid #757c97; box-shadow: 0 2px 0 #656a891e;
+}
+.arcade-stage .arcade-target [lang] {
+  display: block; max-height: 7.5em; overflow: hidden; overflow-wrap: anywhere;
+}
+.arcade-target kbd {
+  position: absolute; left: 4px; top: -10px; display: grid; place-items: center; width: 21px; height: 19px;
+  color: white; background: var(--ink); border: 0; padding: 0; opacity: 1; font: 500 12px/1 system-ui;
+}
+.app-frame main[data-page=games] .pond .arcade-target {
+  width: min(19%,164px); border-radius: 45% 38% 38% 45%; border-color: #275666;
+  color: #153f4f; box-shadow: 0 2px 0 #27566622; padding: 14px 7px 10px;
 }
 .pond .fish-tail {
-  width: 19px;
-  height: 28px;
-  left: -16px;
-  top: calc(50% - 14px);
-  background: var(--ink);
-  clip-path: polygon(0 0, 100% 50%, 0 100%, 18% 50%);
+  position: absolute; width: 17px; height: 25px; left: -15px; top: calc(50% - 12px);
+  background: #275666; clip-path: polygon(0 0, 100% 50%, 0 100%, 18% 50%);
 }
-.pond .fish-eye { width: 5px; height: 5px; right: 13%; top: 26%; background: var(--ink); }
-.pond .arcade-target::before {
-  content: "";
-  position: absolute;
-  top: -10px;
-  left: 33%;
-  width: 21%;
-  height: 10px;
-  background: var(--ink);
-  clip-path: polygon(0 100%, 20% 0, 100% 100%);
+.pond .fish-eye { position: absolute; width: 5px; height: 5px; right: 16%; top: 13%; background: #275666; border-radius: 50%; }
+.pond .arcade-target kbd { left: 13%; }
+.app-frame main[data-page=games] .arcade-stage .arcade-target.aimed {
+  color: #fff; background: var(--green); border-color: var(--green);
+  outline: 2px solid var(--green); outline-offset: 2px;
 }
-.arcade-stage .arcade-target.aimed {
-  color: #fff;
-  background: var(--green);
-  border-color: var(--green);
-  outline-color: var(--green);
-  outline-offset: 2px;
-}
-.pond .arcade-target.aimed::before,.pond .aimed .fish-tail { background: var(--green); }
+.pond .aimed .fish-tail,.arcade-target.aimed kbd { background: var(--green); }
 .pond .aimed .fish-eye { background: white; }
-.arcade-stage .arcade-player { color: var(--ink); }
-.arcade-stage .impact-line { font-size: 12px; color: var(--muted); border-color: var(--line); }
-.arcade-stage.sky .arcade-projectile { background: var(--green); }
-.arcade-stage.pond .arcade-projectile { border-color: var(--green); }
-.arcade-controls > span { font-size: 12px; }
-@media (max-width: 900px) {
-  .app-frame .combo-burst { bottom: calc(var(--bar,0px) + 10px); right: 12px; padding: 8px 12px; }
-  .combo-burst b { display: inline; font-size: 14px; margin-right: 7px; }
+.sky .arcade-projectile { background: var(--green); }
+.pond .arcade-projectile { border-color: var(--green); }
+.arcade-stage .arcade-overlay {
+  border: 0; border-radius: 0; color: var(--ink); font-size: 19px;
+  background: #f8f9fcea; backdrop-filter: blur(5px);
 }
+.arcade-stage .arcade-overlay:focus-visible { outline-offset: -5px; }
+.arcade-controls { margin: 15px 0 0; gap: 10px; flex-wrap: nowrap; }
+.app-frame main .arcade-controls .button { min-height: 45px; min-width: 90px; font-size: 16px; }
+.app-frame main .arcade-controls .primary { min-width: 128px; }
+.arcade-controls .arcade-lock {
+  min-width: 0; text-align: right; color: var(--accent-ink); margin-left: auto;
+  font-size: 15px; overflow-wrap: anywhere;
+}
+.arcade-stage .arcade-target:focus-visible { outline-color: var(--ink); }
+@media (prefers-reduced-motion:no-preference) {
+  body:not(.reduce-motion) .pond:not(.arcade-paused) .fish-tail {
+    transform-origin: right center; animation: fin 1.2s ease-in-out infinite alternate;
+  }
+  body:not(.reduce-motion) .pond [data-lane="1"] .fish-tail,
+  body:not(.reduce-motion) .pond [data-lane="3"] .fish-tail { animation-delay: -.8s; }
+  @keyframes fin {
+    from { transform: skewY(-10deg) scaleX(.68); }
+    to { transform: skewY(10deg) scaleX(1); }
+  }
+}
+.game-question .aim-help { margin: 10px 0 0; font-size: 14px; line-height: 1.55; }
+@container (max-width:630px) {
+  .app-frame main[data-page=games] .arcade-stage .arcade-target {
+    width: min(35%,166px); min-height: 46px; padding: 11px 4px 7px; font-size: 14px;
+  }
+  .arcade-stage .arcade-target [lang] { max-height: 2.5em; }
+  .pond .fish-tail { width: 10px; left: -9px; height: 18px; top: calc(50% - 9px); }
+  .pond .fish-eye { height: 4px; width: 4px; }
+}
+
 @media (max-width:700px) {
-  .app-frame .game-top { margin: 13px auto 6px; gap: 6px; }
-  .app-frame .hearts { gap: 4px; }
-  .game-question { margin-block: 0; padding-block: 6px; }
-  .game-question h2 { font-size: 32px; margin-block: 12px 5px; }
-  .game-question > p { margin-bottom: 16px; }
+  .app-frame main[data-page=games]:has(.game-question) .page-head { height: 54px; }
+  .app-frame .game-top { gap: 10px; }
+  .game-top .hearts { gap: 3px; }
   .game-question > .eyebrow { font-size: 13px; }
-  .game-question .choice { font-size: 14px; padding: 12px; min-height: 46px; }
-  .game-question .choices { gap: 8px; }
-  .game-question .spelling-rounds { margin: 12px 0; gap: 6px; }
-  .game-question .spelling-rounds span { font-size: 12px; }
-  .game-question h2.phrase-question { font-size: 24px; }
-  .arcade-question .arcade-dashboard { gap: 8px; margin: 8px 0; }
-  .arcade-dashboard > span:first-child { display: none; }
-  .arcade-dashboard .arcade-clock { min-width: 48px; }
-  .arcade-stage { height: clamp(212px,calc(100dvh - var(--bar) - 338px),355px); }
-  .arcade-stage .arcade-target { font: 12px/1.3 Arial,sans-serif; padding: 10px 2px; }
-  .arcade-stage .arcade-target [lang=en] { word-break: break-all; letter-spacing: -.02em; }
-  .arcade-stage.pond .arcade-target { padding: 12px max(4px,1.5vw) 8px; border-radius: 32%; }
-  .arcade-stage.pond .fish-eye { top: 6px; width: 3px; height: 3px; }
-  .pond .fish-tail { width: 10px; height: 18px; left: -9px; top: calc(50% - 9px); }
-  .pond .arcade-target::before { height: 6px; top: -6px; }
-  .arcade-controls { display: grid; grid-template-columns: 1fr 1.35fr 1fr; gap: 6px; margin: 10px 0 0; }
-  .app-frame main .arcade-controls .button { min-height: 42px; padding-inline: 4px; }
-  .arcade-controls > span { grid-column: 1/-1; margin: 0; text-align: center; font-size: 12px; }
-  .memory-status { margin-block: 14px 6px; gap: 6px; }
-  .memory-front { font-size: 12px; padding: 3px; }
-  .memory-board { gap: 5px; }
+  .app-frame .game-rules { display: block; }
+  .game-rules .play-settings { margin-top: 6px; justify-content: space-between; gap: 7px; }
+  .app-frame main[data-page=games] .page-head .pill { font-size: 13px; }
+  .game-question .choices { grid-template-columns: 1fr; gap: 9px; }
+  .game-question .choice { min-height: 56px; font-size: 16px; padding: 9px 14px; gap: 14px; }
+  .game-question .spelling-rounds { margin-top: 12px; gap: 12px; }
+  .game-question .spelling-rounds span { font-size: 14px; }
+  .game-question h2.phrase-question { font-size: 28px; }
+  #answer-form { gap: 9px; }
+  .app-frame main #answer-form button { padding-inline: 12px; font-size: 14px; }
+  .game-question #spelling { font-size: 17px; }
+  #spelling::placeholder { font-size: 14px; }
+  .game-question .result-sheet .answer-comparison p,.game-question .answer-context { font-size: 15px; }
+  .result-sheet .correct-answer span { font-size: 17px; }
+  .answer-context span { display: block; margin: 3px 0 0; }
+  .answer-foot { font-size: 13px; }
+  .app-frame main .answer-foot .button { min-width: 100px; }
+  .answer-foot:has(.revive-row) { flex-wrap: wrap; }
+  .answer-foot .revive-row { justify-content: flex-start; gap: 5px; }
+  .app-frame main .revive-row .button { font-size: 14px; }
+  .arcade-question .arcade-dashboard { gap: 8px; margin: 5px 0 9px; }
+  .arcade-dashboard strong { font-size: 19px; }
+  .arcade-dashboard .arcade-clock { min-width: 48px; font-size: 14px; }
+  .arcade-question .arcade-stage { height: clamp(238px,calc(100dvh - var(--bar) - 350px),418px); }
+  .arcade-controls { display: grid; grid-template-columns: 1fr 1.35fr 1fr; gap: 7px; margin: 10px 0 0; }
+  .app-frame main .arcade-controls .button { min-width: 0; min-height: 46px; padding-inline: 4px; }
+  .arcade-controls .arcade-lock { grid-column: 1/-1; margin: 3px 0 0; text-align: center; }
+  .game-question .aim-help { font-size: 14px; margin-top: 4px; text-align: center; }
+  .game-question .aim-help span { display: none; }
+  .finish { margin: 16px auto; }
 }
 @media (max-width:365px) {
   .page-head:has([data-action=motion]) .pill { display: none; }
-  .arcade-question .arcade-dashboard strong { font-size: 14px; }
-  .app-frame .game-top { margin-top: 8px; }
-  .arcade-stage { height: clamp(200px,calc(100dvh - var(--bar) - 350px),355px); }
+  .game-question .spelling-rounds span { font-size: 13px; }
+  .arcade-dashboard strong { font-size: 17px; }
+  #spelling::placeholder { font-size: 13px; }
+  .game-ticket { gap: 4px; }
+}
+@media (max-height:700px) {
+  .game-question .choice-word { margin-top: 15px; }
+  .game-question .choice { min-height: 48px; }
+  .game-question .feedback.motor-check, .app-frame .feedback.result-sheet { margin-top: 8px; }
+  .game-question .motor-check h2 { margin-top: 6px; }
+  .game-question .motor-check > p,.game-question > p { margin-bottom: 12px; }
+  .answer-foot { margin-top: 10px; padding-top: 12px; }
 }
