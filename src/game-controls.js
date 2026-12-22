@@ -10,6 +10,19 @@ export function createGameControls({root, current, arcade, handle, busy}) {
     try { localStorage.setItem('wordnook-untimed', untimed ? 'yes' : 'no'); } catch {}
   });
 
+  // Keep the cursor and Enter on the same game, even after switching input devices.
+  function pickMode(e) {
+    const next = e.target.closest('.mode-start:enabled');
+    if (!next || next.classList.contains('picked') || e.pointerType === 'touch') return;
+    next.parentElement.querySelector('.picked')?.classList.remove('picked');
+    next.classList.add('picked');
+    if (e.type === 'pointermove' && document.activeElement?.matches('.mode-start')) {
+      next.focus({preventScroll:true});
+    }
+  }
+  root.addEventListener('pointermove', pickMode);
+  root.addEventListener('focusin', pickMode);
+
   // Fill the printed blanks with the learner's own letters, without grading as they type.
   function showLetters(value) {
     const mask = root.querySelector('.letter-mask');
@@ -76,6 +89,9 @@ export function createGameControls({root, current, arcade, handle, busy}) {
   document.addEventListener('visibilitychange', armTimer);
 
   function refresh(game) {
+    if (!game && !root.querySelector('.game-index .picked')) {
+      root.querySelector('.game-index .mode-start:enabled')?.classList.add('picked');
+    }
     // Preserve drafts across navigation, changing appearance and the end-game dialog.
     const key = game?.mode === 'phrase' && !game.completed && !game.feedback ? game.id+':'+game.index : '';
     if (draftKey !== key) { draftKey = key; draft = ''; }
@@ -105,7 +121,24 @@ export function createGameControls({root, current, arcade, handle, busy}) {
 
   function keydown(e) {
     const g = current();
-    if (!g || g.completed || e.isComposing || e.target.isContentEditable) return;
+    if (e.isComposing || e.target.isContentEditable) return;
+    if (!g) {
+      const menu = root.querySelector('.game-index');
+      if (!menu || e.shiftKey || e.target.closest('button:not(.mode-start),a,summary')) return;
+      const modes = [...menu.querySelectorAll('.mode-start:enabled')];
+      if (!modes.length) return;
+      const index = modes.findIndex(mode => mode.classList.contains('picked'));
+      const step = e.key === 'ArrowUp' ? -1 : e.key === 'ArrowDown' ? 1 : 0;
+      if (step) {
+        e.preventDefault();
+        focus(modes[((index < 0 ? 0 : index) + step + modes.length) % modes.length]);
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        if (!e.repeat && !busy()) modes[Math.max(0,index)].click();
+      }
+      return;
+    }
+    if (g.completed) return;
     const key = e.key;
     const arrow = ['ArrowRight','ArrowDown','ArrowLeft','ArrowUp'].includes(key);
     const number = /^[1-4]$/.test(key);

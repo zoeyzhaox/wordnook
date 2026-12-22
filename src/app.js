@@ -14,6 +14,9 @@ import './collections.css';
 import {pronunciation} from './pronunciation.js';
 import './study.css';
 import './widget-controls.css';
+import {pixel,reader} from './pixels.js';
+import './play-style.css';
+import './shelf-style.css';
 import {THEMES,STICKERS,WALLPAPERS} from './rewards.js';
 import {initialState,transition,validateState,wordsFor,deckWords,queue,stats,intervals,dayKey,dailyProgress,currentNewLimit,blockedTaskIds} from './core.js';
 
@@ -211,13 +214,10 @@ function nav(){
  return `<header class="sidebar">
   <div class="masthead">
    <div class="brand" aria-label="拾词 Wordnook">
-    <svg class="monogram" viewBox="0 0 38 32" fill="currentColor" aria-hidden="true">
-     <path d="M1 6 8 3l6 19-3 8-3-1zM13 3h7l5 17-4 9-2-1zM24 4l12-3-1 22-12 7z"/>
-     <path d="M25.5 20.5 32 18" fill="none" stroke="white" stroke-width="1.7"/>
-    </svg>
+    ${pixel('cat')}
     <span>Wordnook</span>${wornSticker()}
    </div>
-   <nav aria-label="主导航">${links.map(([r,i,l])=>btn(`nav:${r}`,`${icon(i)}<span>${l}</span>`,'nav-item',active(r))).join('')}</nav>
+   <nav aria-label="主导航">${links.map(([r,i,l])=>btn(`nav:${r}`,`${pixel(i)}<span>${l}</span>`,'nav-item',active(r))).join('')}</nav>
    <div class="utilities">
     ${route==='widgetPreview'||route==='settings'?'':btn('widget',icon('widget')+'<span>悬浮窗</span>','window-link',`aria-label="${windowLabel}" title="${windowLabel}"`)}
     ${btn('nav:settings',icon('settings'),'icon-button',`aria-label="偏好设置" title="偏好设置" ${active('settings')}`)}
@@ -313,7 +313,7 @@ function studyFace(w,open,preview){
     ${wordTitle(w,open)}
     ${open?wordBack(w):''}
    </div>
-   ${open?ratings(w,preview):`<div class="recall-prompt">
+   ${open?ratings(w,preview):`${reader}<div class="recall-prompt">
     ${btn(action,label+'<kbd aria-hidden="true">Space</kbd>','turn-card',`aria-label="${label}" aria-keyshortcuts="Space"`)}
    </div>`}
   </div>`;
@@ -482,7 +482,7 @@ function updateLibraryResults() {
 function rewards(){
  const shortfall=Math.max(0,100-state.coins);
  const estimate=shortfall?`还差 ${shortfall} 分。按每日学习 6 分计算约需 ${Math.ceil(shortfall/6)} 天，每天再完成两局合格游戏最快 ${Math.ceil(shortfall/10)} 天。`:'当前余额已足够兑换一张壁纸。';
- return `${head('','奖励')}<div class="reward-account"><div class="balance"><span>可用积分</span><strong>${state.coins}</strong></div><p>每日学习任务 +6 · 前两局合格游戏各 +2 · 每天最多 10 分</p></div><div class="reward-list"><section><div class="reward-ticket" aria-hidden="true">+2<small>机会</small></div><div class="reward-description"><h3>复活券</h3><p>游戏机会用完后恢复 2 次。已持有 ${state.tickets} 张。</p></div>${btn('buyTicket','8 积分 · 兑换','button primary',state.coins<8?'disabled':'')}</section></div><h2 class="reward-heading">壁纸 <small>100 分 / 张</small></h2><p class="footnote">${estimate} 壁纸可下载为 4K PNG。</p><div class="wallpaper-catalog">${WALLPAPERS.map(t=>{const owned=state.unlocks.includes('wallpaper-'+t.id);return `<section><div class="wallpaper-thumb">${wallpaperSvg(t.id,640,360)}</div><div><h3>${t.name}</h3>${owned?btn('wallpaper:'+t.id,'下载 4K 壁纸','button subtle'):btn('purchase:wallpaper-'+t.id,'100 积分 · 解锁','button subtle',state.coins<100?'disabled':'')}</div></section>`;}).join('')}</div><h2 class="reward-heading">配色 <small>只改变强调色，保留中性背景</small></h2><div class="reward-list compact">${THEMES.map(t=>{const owned=t.price===0||state.unlocks.includes(t.id),active=state.settings.theme===t.id;return `<section><div class="palette-chip" style="--chip:${t.color};--chip-soft:${t.soft}"><i></i><i></i><i></i></div><div class="reward-description"><h3>${t.name}</h3><p>${t.price===0?'默认可用':owned?'已永久解锁':t.price+' 积分 · 永久解锁'}</p></div>${owned?btn('theme:'+t.id,active?'使用中':'使用'+t.name,'button subtle',active?'disabled':''):btn('purchase:'+t.id,t.price+' 积分 · 解锁','button subtle',state.coins<t.price?'disabled':'')}</section>`;}).join('')}</div><h2 class="reward-heading">贴纸 <small>显示在导航栏和悬浮窗，随时可以取下</small></h2><div class="reward-list compact">${STICKERS.map(t=>{const owned=state.unlocks.includes('sticker-'+t.id),active=state.settings.sticker===t.id;return `<section><div class="sticker-sample">${stickerSvg(t.id)}</div><div class="reward-description"><h3>${t.name}</h3><p>${t.description}</p></div>${owned?btn('sticker:'+(active?'none':t.id),active?'取下贴纸':'贴上'+t.name,'button subtle'):btn('purchase:sticker-'+t.id,t.price+' 积分 · 解锁','button subtle',state.coins<t.price?'disabled':'')}</section>`;}).join('')}</div>`;}
+ return `${head('','奖励')}<div class="reward-account"><div class="balance"><span>可用积分</span><strong>${state.coins}</strong></div><p>每日学习任务 +6 · 前两局合格游戏各 +2 · 每天最多 10 分</p></div><div class="reward-list"><section><div class="reward-ticket" aria-hidden="true">+2<small>机会</small></div><div class="reward-description"><h3>复活券</h3><p>游戏机会用完后恢复 2 次。已持有 ${state.tickets} 张。</p></div>${btn('buyTicket','8 积分 · 兑换','button primary',state.coins<8?'disabled':'')}</section></div><h2 class="reward-heading">壁纸 <small>100 分 / 张</small></h2><p class="footnote">${estimate} 壁纸可下载为 4K PNG。</p><div class="wallpaper-catalog">${WALLPAPERS.map(t=>{const owned=state.unlocks.includes('wallpaper-'+t.id);return `<section><div class="wallpaper-thumb">${wallpaperSvg(t.id,640,360)}</div><div><h3>${t.name}</h3>${owned?btn('wallpaper:'+t.id,'下载 4K 壁纸','button subtle'):btn('purchase:wallpaper-'+t.id,'100 积分 · 解锁','button subtle',state.coins<100?'disabled':'')}</div></section>`;}).join('')}</div><h2 class="reward-heading">配色 <small>更换页面底色和强调色</small></h2><div class="reward-list compact">${THEMES.map(t=>{const owned=t.price===0||state.unlocks.includes(t.id),active=state.settings.theme===t.id;return `<section><div class="palette-chip" style="--chip:${t.color};--chip-soft:${t.soft}"><i></i><i></i><i></i></div><div class="reward-description"><h3>${t.name}</h3><p>${t.price===0?'默认可用':owned?'已永久解锁':t.price+' 积分 · 永久解锁'}</p></div>${owned?btn('theme:'+t.id,active?'使用中':'使用'+t.name,'button subtle',active?'disabled':''):btn('purchase:'+t.id,t.price+' 积分 · 解锁','button subtle',state.coins<t.price?'disabled':'')}</section>`;}).join('')}</div><h2 class="reward-heading">贴纸 <small>显示在导航栏和悬浮窗，随时可以取下</small></h2><div class="reward-list compact">${STICKERS.map(t=>{const owned=state.unlocks.includes('sticker-'+t.id),active=state.settings.sticker===t.id;return `<section><div class="sticker-sample">${stickerSvg(t.id)}</div><div class="reward-description"><h3>${t.name}</h3><p>${t.description}</p></div>${owned?btn('sticker:'+(active?'none':t.id),active?'取下贴纸':'贴上'+t.name,'button subtle'):btn('purchase:sticker-'+t.id,t.price+' 积分 · 解锁','button subtle',state.coins<t.price?'disabled':'')}</section>`;}).join('')}</div>`;}
 
 function settings(){const p=state.settings;return `${head('MAKE YOURSELF AT HOME','让它待在舒服的位置。','设置会自动保存。悬浮窗只在你需要时出现。')}<div class="settings-list">${voiceSettings()}<section><h3>桌面小窗</h3><div class="setting-row"><div><strong>自由移动与缩放</strong><p>拖动顶部移动小窗，拉动边缘调整大小。位置和大小自动保存，最小 200 × 112。</p></div>${btn('widget',desktop?'显示 / 隐藏小窗':'预览悬浮窗','button subtle')}</div><div class="setting-row"><div><strong>快速定位</strong><p>点一下移到角落，之后仍能自由拖动。</p></div><div class="corners">${cornerButtons()}</div></div><div class="setting-row"><label for="display">显示器</label><select id="display" ${!desktop?'disabled':''}><option value="primary">主显示器</option>${displayList.map(d=>`<option value="${esc(d.id)}" ${p.display===d.id?'selected':''}>${esc(d.label)}</option>`).join('')}</select></div><div class="setting-row"><label for="opacity">不透明度 <span>${Math.round(p.opacity*100)}%</span></label><input id="opacity" type="range" min="0.65" max="1" step="0.05" value="${p.opacity}"></div><div class="setting-row"><label for="rotate">自动换词间隔<p>鼠标停留、正在回忆时暂停；自动换词不计入学习。</p></label><select id="rotate">${[30,60,120,300].map(v=>`<option value="${v}" ${p.rotateSeconds===v?'selected':''}>${v<60?v+' 秒':v/60+' 分钟'}</option>`).join('')}</select></div><div class="setting-row"><label for="startup">登录 Mac 后自动开启<p>安装版生效，启动时仅显示小窗。</p></label><input type="checkbox" role="switch" id="startup" ${p.launchAtLogin?'checked':''} ${!desktop?'disabled':''}></div><div class="setting-row"><label for="show-widget">显示悬浮窗</label><input type="checkbox" role="switch" id="show-widget" ${p.widget?'checked':''} ${!desktop?'disabled':''}></div></section><section><h3>学习节奏</h3><div class="setting-row"><label for="new-limit">每天最多几个新词？<p>到期复习不受新词数量限制。${currentNewLimit(state)!==p.newLimit?'今日仍为 '+currentNewLimit(state)+' 个，新上限 '+p.newLimit+' 个从明天起生效。':''}</p></label><select id="new-limit">${[5,10,15,20,30,50,...(![5,10,15,20,30,50].includes(p.newLimit)?[p.newLimit]:[])].map(v=>`<option value="${v}" ${p.newLimit===v?'selected':''}>${v} 个</option>`).join('')}</select></div><div class="setting-row"><div><strong>间隔重复</strong><p>采用 FSRS 间隔重复，目标记忆保持率 90%。这是调度目标，并非学习效果保证。</p></div><span class="pill">已启用</span></div></section><section><h3>数据管理</h3><div class="setting-row"><div><strong>词库与学习记录</strong><p>无需账户，离线可用。备份包含学习进度、收藏和奖励。</p></div><div class="button-row">${btn('export','导出备份','button subtle')}${btn('restore','恢复备份','button subtle')}</div></div><div class="setting-row"><div><strong>导入自己的词表</strong><p>支持 JSON、CSV。包含释义、常用搭配及中英例句。</p></div>${btn('template','下载词表模板','button subtle')}</div></section></div><p class="footnote">拾词 v${esc(buildVersion)} · ${esc(runtimeLabel(desktop?.runtime))}。英语发音使用系统语音，离线发音需已安装本地英语声音。</p>`;}
 function widgetWords() {
@@ -1069,6 +1069,5 @@ root.addEventListener('pointerout', event => {
   const shell = event.target.closest('.widget-shell');
   if (shell && !shell.contains(event.relatedTarget)) widgetSession.rotatedAt = Date.now();
 });
-
 
 if('speechSynthesis' in window)speechSynthesis.addEventListener('voiceschanged',()=>{if(state&&route==='settings')render();});

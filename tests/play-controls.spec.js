@@ -154,3 +154,51 @@ test('wrong answer can be saved, read and retried from results without losing th
   expect((await game(page)).questions.map(x=>x.id)).toEqual([q.id]);
   expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('wordnook-v1')).favorites)).toContain(q.id);
 });
+
+test('the menu cursor follows focus, skips disabled games and starts the highlighted one', async ({page})=>{
+  await page.goto('/?mode=games');
+  const picked = page.locator('.game-index .picked');
+  await expect(picked).toHaveAttribute('data-action','start:meaning');
+  await page.keyboard.press('ArrowUp');
+  await expect(action(page,'start:memory')).toBeFocused();
+  await page.keyboard.press('ArrowDown');
+  await expect(action(page,'start:meaning')).toBeFocused();
+  await action(page,'start:fishing').hover();
+  await expect(picked).toHaveAttribute('data-action','start:fishing');
+  await page.locator('#deck').selectOption('custom');
+  await expect(picked).toHaveCount(0);
+  await page.locator('#deck').selectOption('toefl');
+  await page.locator('.game-index h1').focus();
+  await page.keyboard.press('ArrowDown');
+  await expect(action(page,'start:phrase')).toBeFocused();
+  await page.keyboard.press('Enter');
+  await expect(page.locator('#spelling')).toBeFocused();
+  expect((await game(page)).mode).toBe('phrase');
+});
+
+test('the cover loads offline and all five games fit above mobile navigation', async ({page})=>{
+  await page.goto('/?mode=games');
+  const cover=page.locator('.game-cover img');
+  await expect.poll(()=>cover.evaluate(img=>img.naturalWidth)).toBeGreaterThan(0);
+  expect(await cover.evaluate(img=>img.src.startsWith('data:image/webp'))).toBe(true);
+  for (const [width,height] of [[320,640],[375,667],[390,844],[701,670],[1180,800]]) {
+    await page.setViewportSize({width,height});
+    const box=await action(page,'start:memory').boundingBox();
+    const nav=await page.locator('.sidebar nav').boundingBox();
+    expect(box.y+box.height).toBeLessThan(width<=700?nav.y:height);
+    expect(await page.evaluate(()=>document.body.scrollWidth)).toBe(width);
+  }
+});
+
+test('a correct follow-up after a miss has a checkmark while keeping the original answer', async ({page})=>{
+  await page.goto('/?mode=games');
+  await page.locator('#untimed').check();
+  await action(page,'start:flight').click();
+  const q=(await game(page)).questions[0];
+  const wrong=q.options.find(id=>id!==q.id);
+  await page.locator('.arcade-target').nth(q.options.indexOf(wrong)).click();
+  await action(page,'check:'+q.id).click();
+  await expect(page.locator('.result-sheet.good .answer-heading')).toContainText('辨义正确');
+  await expect(page.locator('.wrong-choice')).toBeVisible();
+  expect((await game(page)).feedback.submitted).toBe(wrong);
+});

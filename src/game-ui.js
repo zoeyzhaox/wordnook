@@ -1,5 +1,7 @@
 import {spellingPrompt,gamePool,phraseWordIndex,memoryPool} from './core.js';
 import './game.css';
+import {pixel} from './pixels.js';
+import cloudpost from './art/cloudpost.webp?inline';
 import {memoryView} from './memory-view.js';
 const gameNames={meaning:'词义选择',phrase:'三轮拼写',flight:'单词飞行',fishing:'词汇垂钓',memory:'记忆配对'};
 
@@ -38,7 +40,7 @@ export function gameViews({state,esc,btn,head,wordsFor,deckLabels,icon,untimed})
       ${s.tickets?btn('revive',`使用复活券（${s.tickets}）`,'button subtle'):s.coins>=8?btn('buyTicket','8 积分兑换一张','button subtle'):''}</div>`;
   const meta=f.reward?'今日学习任务 +'+f.reward+' 积分':f.guided?'提示练习，不计入掌握程度':f.checked&&!f.checkAnswer?'已跳过辨义，复习时间不变':f.scheduled?'已更新复习计划':'提前练习，复习时间不变';
   const status=f.correct?'回答正确':f.checked?(f.checkCorrect?'辨义正确':'本轮结束'):'回答不正确';
-  return `<section class="feedback result-sheet ${f.correct?'good':'again'}" aria-label="本题结果">
+  return `<section class="feedback result-sheet ${(f.correct || (f.checked && f.checkCorrect))?'good':'again'}" aria-label="本题结果">
     <div class="answer-heading">
      <strong role="status">${status}</strong>
      <div class="answer-tools">${listen(w)}
@@ -58,57 +60,42 @@ export function gameViews({state,esc,btn,head,wordsFor,deckLabels,icon,untimed})
     <div class="answer-foot"><span>${g.lives?meta:'机会已用完'}</span>${progression}</div>
    </section>`;
  }
- // Tiny samples of the controls share a single ink accent with the play area.
- function sample(id){
-  const ink='var(--green)';
-  const samples={
-   meaning:`<g stroke-width="1.5">
-     <circle cx="13" cy="8" r="3.8"/><path d="M24 8h26"/>
-     <circle cx="13" cy="21" r="4.5" stroke="${ink}"/><circle cx="13" cy="21" r="2.3" fill="${ink}" stroke="none"/>
-     <path d="M24 21h33" stroke="${ink}" stroke-width="2"/>
-     <circle cx="13" cy="34" r="3.8"/><path d="M24 34h19"/>
-    </g>`,
-   phrase:`<g font-size="22" font-family="Georgia,serif" stroke="none">
-     <text x="9" y="26" fill="currentColor">s</text><text x="27" y="25" fill="${ink}" font-style="italic">u</text><text x="48" y="26" fill="currentColor">n</text>
-    </g><path d="M6 32h15m24 0h17"/><path d="M25 32h16" stroke="${ink}" stroke-width="2.3"/>`,
-   flight:`<circle cx="34" cy="21" r="14"/><path d="M34 1v10m0 20v10M14 21h10m20 0h10"/>
-    <path d="m34 13-6 14 6-3 6 3z" stroke="${ink}" fill="${ink}"/>`,
-   fishing:`<path d="M17 2v18a6 6 0 0 0 12 0v-3l-3 3"/>
-    <path d="m34 12 7 4-7 4q2-4 0-8ZM41 16q11-12 22 0-11 12-22 0Z" stroke="${ink}"/>
-    <circle cx="56" cy="15" r="1.5" fill="${ink}" stroke="none"/><path d="M9 34h18m5 0h7m7 0h12" stroke-dasharray="2 4"/>`,
-   memory:`<rect x="3" y="4" width="28" height="34" rx="3"/><rect x="37" y="4" width="28" height="34" rx="3" stroke="${ink}"/>
-    <text x="17" y="25" text-anchor="middle" font-family="Georgia,serif" font-size="14" fill="currentColor" stroke="none">sun</text>
-    <path d="M45 14h12v14H45zm0 7h12" stroke="${ink}"/>`
-  };
-  return `<svg class="game-sample" width="68" height="42" viewBox="0 0 68 42" fill="none" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" stroke-width="1.6" aria-hidden="true">${samples[id]}</svg>`;
- }
  function menu(){
   const pool=gamePool(s),count=Math.min(pool.length,8);
   const spell=Math.min(pool.filter(w=>phraseWordIndex(w.phrase,w.word)>=0).length,4);
   const pairs=memoryPool(pool).length;
   const modes=[
-   ['meaning','看英文，选出对应的中文释义',count+' 题','开始选词义',count],
-   ['phrase','先补字母，再独立拼出整个词',spell+' 词 · 最多三轮','开始拼写',spell],
-   ['flight','点选目标发射，或移动飞机瞄准',count+' 波','开始飞行',count],
-   ['fishing','点鱼下钩，或移动鱼钩锁定目标',count+' 轮','开始垂钓',count],
-   ['memory','翻开卡片，找出中英文配对','最多 '+pairs+' 对 · 不限时','开始配对',pairs>=2]
+   ['meaning','看英文，选出中文释义',count+' 题','开始选词义',count],
+   ['phrase','从补字母到拼出完整单词',spell+' 词 · 最多三轮','开始拼写',spell],
+   ['flight','瞄准正确答案，点按发射',count+' 波','开始飞行',count],
+   ['fishing','找到对应的鱼，放下鱼钩',count+' 轮','开始垂钓',count],
+   ['memory','翻牌，配成中英文词对','最多 '+pairs+' 对 · 不限时','开始配对',pairs>=2]
   ];
-  const ticket=`<span class="game-ticket">复活券 <b>${s.tickets}</b></span>
-    <label class="deck-picker">${icon('stack')}<select id="deck" aria-label="当前学习词库">
+  const deck=`<label class="deck-picker">${icon('stack')}<select id="deck" aria-label="当前学习词库">
     ${Object.entries(deckLabels).map(([id,name])=>`<option value="${id}" ${s.settings.deck===id?'selected':''}>${name}</option>`).join('')}
     </select>${icon('chevron')}</label>`;
   const rows=modes.map(([id,desc,hint,label,ready])=>{
    const info=ready?hint:id==='memory'?'需要两个不同释义的可练词':'当前词库没有可练词';
-   return btn('start:'+id,`${sample(id)}
+   return btn('start:'+id,`${pixel(id)}
      <strong>${gameNames[id]}</strong>
      <span class="game-brief" id="game-brief-${id}">${desc}</span>
-     <span class="game-count" id="game-hint-${id}">${info}</span>`,
+     <span class="game-count" id="game-hint-${id}">${info}</span>
+     <i aria-hidden="true" class="game-cursor"></i>`,
      'mode-start',`aria-label="${label}" aria-describedby="game-brief-${id} game-hint-${id}" ${ready?'':'disabled'}`);
   });
-  return `${head('','小游戏','',ticket)}
+  return `<div class="game-spread">
+    <div class="game-cover"><img src="${cloudpost}" alt="" width="682" height="682"></div>
+    <div class="game-index">
+     <header>
+      <h1 tabindex="-1">小游戏</h1>
+      <span class="menu-guide" aria-hidden="true"><kbd>↑</kbd><kbd>↓</kbd> 选择 <kbd>Enter</kbd> 开始</span>
+      <span class="game-ticket">${pixel('ticket')}复活券 <b>${s.tickets}</b></span>
+     </header>
+     ${rows.join('')}
+    </div>
+   </div>
    ${!pool.length?`<p class="no-questions">没有可练的单词，换个词库试试。${btn('nav:library','查看词库','text-button')}</p>`:''}
-   <div class="game-index">${rows.join('')}</div>
-   <div class="game-rules"><details><summary>奖励与复习规则</summary>
+   <div class="game-rules">${deck}<details><summary>奖励与复习规则</summary>
     <p>每天前两局合格游戏各得 2 分。问答局需答完全部题目，至少 4 题且正确率不低于 50%。记忆配对需完成全局且至少配出 2 对。</p>
     <p>提示拼写、记忆配对和跳过的辨义不改变复习时间。完成每日学习另得 6 分。</p>
    </details><div class="play-settings">

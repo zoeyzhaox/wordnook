@@ -1,0 +1,263 @@
+/* The controls share an edge and key travel. Keep the moving targets on their own geometry. */
+main[data-page=games]:has(.game-question,.memory-play,.finish), .modal.leave-game {
+  --play-paper: #fffefa;
+  --play-gold: #ffda66;
+  --play-shadow: 0 3px 0 var(--ink);
+  --play-mono: ui-monospace, "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+}
+.app-frame main[data-page=games]:has(.game-question,.memory-play,.finish) .button,
+.modal.leave-game .button, .game-question .choice {
+  color: var(--ink);
+  background: var(--play-paper);
+  font-weight: 600;
+  border: 1.5px solid var(--ink);
+  border-radius: 8px;
+  box-shadow: var(--play-shadow);
+}
+.app-frame main[data-page=games] .button.primary, .modal.leave-game .button.primary {
+  background: var(--green);
+  color: white;
+}
+.app-frame main[data-page=games] .button.subtle:enabled:hover, .modal.leave-game .subtle:hover {
+  background: var(--play-gold);
+}
+.app-frame main[data-page=games] .button:enabled:active, .modal.leave-game .button:active,
+.game-question .choice:enabled:active {
+  translate: 0 2px;
+  box-shadow: 0 1px var(--ink);
+}
+.app-frame main[data-page=games] .page-head .button {
+  box-shadow: 0 2px var(--ink);
+  font-weight: 500;
+}
+.modal.leave-game {
+  --ink: #232139;
+  background: var(--play-paper);
+  color: var(--ink);
+  border-radius: 12px;
+  border: 2px solid;
+  box-shadow: 4px 5px var(--ink);
+}
+.modal.leave-game .button { min-height: 42px; font-size: 14px; }
+.game-top .trail-dots { gap: 3px; }
+.game-top .trail-dots span {
+  height: 9px;
+  background: var(--play-paper);
+  border: 1px solid var(--ink);
+  border-radius: 2px;
+}
+.game-top .trail-dots .done { background: var(--green); }
+.game-top .trail-dots .here { background: var(--play-gold); }
+.game-top .hearts i {
+  background: center / contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 11 10' shape-rendering='crispEdges'%3E%3Cpath fill='%23232139' d='M1 0h3v1h1v1h1V1h1V0h3v1h1v4h-1v1H9v1H8v1H7v1H6v1H5V9H4V8H3V7H2V6H1V5H0V1h1z'/%3E%3Cpath fill='%23f9604a' d='M1 1h3v1h1v1h1V2h1V1h3v4H9v1H8v1H7v1H6v1H5V8H4V7H3V6H2V5H1z'/%3E%3Cpath fill='white' d='M2 2h2v1H3v1H2z'/%3E%3C/svg%3E");
+}
+.game-top .hearts i svg { opacity: 0; }
+.game-top .hearts .empty-heart { filter: grayscale(1); opacity: .29; }
+.reduce-motion .game-top .hearts .lost-heart { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .game-top .hearts .lost-heart { display: none; }
+}
+.game-top .combo-burst, .memory-play .memory-status .combo-burst {
+  color: var(--ink);
+  background: var(--play-gold);
+  padding-inline: 6px;
+}
+.game-question > .eyebrow { color: var(--accent-ink); font-weight: 600; }
+.game-question :is(.choice-word,.motor-check h2,.phrase-question,.correct-answer),
+.memory-play .memory-front [lang=en], .mistake-review li b {
+  font-family: inherit;
+  font-weight: 700;
+  letter-spacing: -.035em;
+}
+.game-question .choice kbd {
+  border: 1px solid;
+  border-radius: 5px;
+  color: var(--ink);
+  background: var(--play-gold);
+  font: 700 16px/1 var(--play-mono);
+}
+.game-question .choice:enabled:is(:hover,:focus-visible) {
+  background: var(--play-gold);
+  border-color: var(--ink);
+}
+.game-question .choice:enabled:is(:hover,:focus-visible) kbd { background: var(--ink); color: white; }
+.game-question .spelling-rounds { gap: 8px; }
+.game-question .spelling-rounds span { padding: 3px 8px; }
+.game-question .spelling-rounds .active {
+  background: var(--play-gold);
+  color: var(--ink);
+  border-bottom: 0;
+}
+.game-question h2.phrase-question { font-weight: 650; }
+.game-question .letter-mask .gap { border-width: 3px; }
+#answer-form #spelling {
+  border: 1.5px solid var(--ink);
+  box-shadow: inset 0 3px color-mix(in srgb,var(--green) 15%,white);
+  background: var(--play-paper);
+  caret-color: var(--green);
+}
+.game-question .result-sheet .answer-heading strong {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.result-sheet .answer-heading strong::before {
+  content: "";
+  width: 18px;
+  height: 18px;
+  background: currentColor;
+  clip-path: polygon(0 44%,22% 44%,22% 56%,33% 56%,33% 67%,44% 67%,44% 50%,55% 50%,55% 33%,66% 33%,66% 16%,78% 16%,78% 0,100% 0,100% 22%,88% 22%,88% 39%,77% 39%,77% 56%,66% 56%,66% 72%,55% 72%,55% 89%,44% 89%,44% 100%,33% 100%,33% 89%,22% 89%,22% 78%,11% 78%,11% 67%,0 67%);
+}
+.result-sheet.again .answer-heading strong::before {
+  clip-path: polygon(0 0,22% 0,50% 28%,78% 0,100% 0,100% 22%,72% 50%,100% 78%,100% 100%,78% 100%,50% 72%,22% 100%,0 100%,0 78%,28% 50%,0 22%);
+}
+
+/* Low-contrast tiles leave the moving answers in the foreground. */
+.arcade-question .arcade-stage {
+  border: 2px solid var(--ink);
+  box-shadow: var(--play-shadow);
+  border-radius: 10px;
+  background-color: #bcd9ff;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 168 70' shape-rendering='crispEdges'%3E%3Cpath fill='%23f7fbff' d='M0 19h6v-3h4v-3h3v-2h8v2h3v3h4v1h3v2h5v1H0zM50 42h7v-2h3v-3h4v-2h6v1h2v3h3v1h4v2h4v1H50zM115 13h5v-2h5V9h3V7h8v2h2v2h6v2h4v1h-33z'/%3E%3Cpath fill='%23dfeaff' d='M5 20h26v1H5zM55 43h24v1H55zM120 14h20v1h-20z'/%3E%3Cpath fill='%237797df' d='M72 13h2v1h1v1h1v-1h1v-1h2v1h-2v1h-1v1h-1v-1h-1v-1h-2zM83 10h2v1h1v-1h2v1h-2v1h-1v-1h-2z'/%3E%3Cpath fill='white' d='M25 51h1v2h2v1h-2v2h-1v-2h-2v-1h2zM108 31h1v1h1v1h-1v1h-1v-1h-1v-1h1zM149 45h2v2h-2zM5 28h1v1H5z'/%3E%3C/svg%3E");
+  background-size: 504px 210px;
+  background-position: center top;
+}
+.arcade-stage.sky .impact-line {
+  background: #e7efff;
+  border-color: #778ec4;
+}
+.arcade-question .arcade-stage.pond {
+  background-color: #a4dddf;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 104 50' shape-rendering='crispEdges'%3E%3Cpath fill='%23e0fffa' d='M9 9h10v1H9zM12 11h4v1h-4zM21 9h2v1h-2zM45 38h1v-2h1v2h2v1h-2v2h-1v-2h-2v-1zM71 26h7v1h-7zM75 24h10v1H75zM87 24h2v1h-2zM61 5h2v1h-2zM31 23h1v1h-1zM92 43h1v1h-1z'/%3E%3Cpath fill='%2373c7cd' d='M30 12h7v1h-7zM32 14h3v1h-3zM80 45h9v1h-9zM34 40h3v1h-3zM4 29h9v1H4zM9 27h7v1H9zM67 11h4v1h-4z'/%3E%3C/svg%3E");
+  background-size: 312px 150px;
+}
+.arcade-stage.pond .impact-line {
+  background: #c7ece4;
+  border-color: #47838a;
+}
+.arcade-stage .arcade-time-track { background: #ffffff9c; }
+.arcade-dashboard .arcade-clock { font-family: var(--play-mono); font-weight: 700; }
+.app-frame main[data-page=games] .arcade-stage .arcade-target {
+  border: 1.5px solid var(--ink);
+  color: var(--ink);
+  font-weight: 650;
+  box-shadow: 0 2px var(--ink);
+  background: var(--play-paper);
+}
+@container (max-width:350px) {
+  .arcade-stage .arcade-target [lang=en] { font-size: clamp(13px,4.1cqw,14px); letter-spacing: -.02em; }
+}
+.arcade-target kbd {
+  border: 1px solid var(--ink);
+  color: var(--ink);
+  font: 700 13px/1 var(--play-mono);
+  background: var(--play-gold);
+  border-radius: 4px;
+}
+.pond .fish-tail,.pond .fish-eye { background: var(--ink); }
+.app-frame main[data-page=games] .arcade-stage .arcade-target.aimed {
+  border-color: var(--ink);
+  color: white;
+  background: var(--green);
+  outline-color: var(--ink);
+  outline-offset: 3px;
+}
+.pond .aimed .fish-eye { background: white; }
+.arcade-target.aimed kbd { background: var(--play-gold); }
+.arcade-stage.has-aim .arcade-player::before { opacity: .85; }
+.arcade-stage .arcade-overlay {
+  background: #232139eb;
+  color: var(--play-paper);
+  backdrop-filter: none;
+  align-content: center;
+  gap: 18px;
+}
+.arcade-stage .arcade-overlay::before {
+  content: "";
+  box-sizing: border-box;
+  width: 30px;
+  height: 32px;
+  border-inline: 10px solid var(--play-gold);
+}
+.arcade-stage .arcade-overlay:focus-visible { outline-color: var(--play-gold); }
+.arcade-controls .button.subtle::before {
+  content: "";
+  width: 9px;
+  height: 14px;
+  background: currentColor;
+  clip-path: polygon(100% 0,100% 100%,66% 100%,66% 80%,33% 80%,33% 60%,0 60%,0 40%,33% 40%,33% 20%,66% 20%,66% 0);
+}
+.arcade-controls [data-action=arcadeRight]::before { order: 1; transform: scaleX(-1); }
+.app-frame main[data-page=games] .arcade-controls .button.primary {
+  background: var(--play-gold);
+  color: var(--ink);
+}
+
+/* Turned cards keep the words high-contrast. The paw sits outside the number. */
+.app-frame main[data-page=games]:has(.memory-play) { width: min(920px,100% - 2 * var(--gutter)); }
+.app-frame main[data-page=games]:has(.memory-play.cards-4,.finish) { width: min(780px,100% - 2 * var(--gutter)); }
+.memory-play .memory-status b { color: var(--accent-ink); }
+.memory-play .memory-card .memory-back {
+  font: 700 clamp(24px,19cqw,40px)/1 var(--play-mono);
+  color: white;
+  border: 1.5px solid var(--ink);
+  background: var(--green);
+  box-shadow: var(--play-shadow), inset 0 3px #ffffff30;
+}
+.memory-play .memory-back small {
+  font-size: clamp(11px,8cqw,15px);
+  font-weight: 700;
+}
+.memory-play .memory-back::after {
+  content: "";
+  position: absolute;
+  inset: auto 6% 9% auto;
+  width: clamp(14px,13cqw,24px);
+  aspect-ratio: 11/10;
+  background: currentColor;
+  opacity: .7;
+  mask: center/contain url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 11 10' shape-rendering='crispEdges'%3E%3Cpath d='M0 3h2v3H0zM3 0h2v3H3zM6 0h2v3H6zM9 3h2v3H9zM4 4h3v2h1v1h1v2H8v1H6V9H5v1H3V9H2V7h1V6h1z'/%3E%3C/svg%3E");
+}
+.memory-play .memory-card.opposite .memory-back {
+  background: var(--play-gold);
+  color: var(--ink);
+  border-color: var(--ink);
+}
+.memory-play .memory-card:enabled:is(:hover,:focus-visible,:active) .memory-back {
+  color: var(--ink);
+  border-color: var(--ink);
+  background: var(--soft);
+}
+.memory-play .memory-card:enabled:active .memory-back { translate: 0 2px; box-shadow: 0 1px var(--ink); }
+.memory-play .memory-card .memory-front {
+  color: var(--ink);
+  background: var(--play-paper);
+  box-shadow: 0 2px var(--green);
+}
+.memory-play .memory-card.missed .memory-front { background: #ffefeb; box-shadow: 0 2px var(--danger); }
+.memory-play .memory-card.matched .memory-front { box-shadow: none; background: #ffffff90; }
+
+.finish .finish-stamp {
+  display: inline-flex;
+  align-items: baseline;
+  color: var(--ink);
+  font: 800 clamp(44px,7vw,66px)/1 var(--play-mono);
+  letter-spacing: -.06em;
+}
+.finish .finish-stamp small { font-weight: 600; letter-spacing: 0; }
+.finish .finish-stamp::before {
+  content: "";
+  align-self: center;
+  width: 1.2em;
+  height: 1em;
+  margin-right: .28em;
+  background: center/contain no-repeat url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 20' shape-rendering='crispEdges'%3E%3Cpath fill='%23232139' fill-rule='evenodd' d='M5 0h14v2h4v6h-1v1h-1v1h-3v1h-2v1h-2v3h3v2h1v3H6v-3h1v-2h3v-3H8v-1H6v-1H3V9H2V8H1V2h4zM3 4v3h1v1h1V4zM19 4v4h1V7h1V4z'/%3E%3Cpath fill='%23ffda66' d='M6 1h12v8h-1v1h-2v1h-2v5h3v1H8v-1h3v-5H9v-1H7V9H6z'/%3E%3Cpath fill='%23ee813e' d='M16 3h2v6h-1v1h-2v1h-2v4h-1v-5h2V9h1V8h1zM7 18h10v1H7z'/%3E%3Cpath fill='%23fffefa' d='M7 2h9v1H7zM7 4h1v3H7zM10 18h4v1h-4z'/%3E%3C/svg%3E");
+}
+.finish .mistake-review { border-color: var(--ink); }
+.finish .mistake-review h3 { font-size: 16px; margin-bottom: 12px; }
+.finish .mistake-review li b { font-weight: 700; }
+@media (max-width: 390px) {
+  .game-question .spelling-rounds { gap: 2px; }
+  .game-question .spelling-rounds span { padding-inline: 5px; }
+  .app-frame main[data-page=games] .arcade-controls .button { gap: 5px; }
+}
