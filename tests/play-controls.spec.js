@@ -194,6 +194,7 @@ test('a correct follow-up after a miss has a checkmark while keeping the origina
   await page.goto('/?mode=games');
   await page.locator('#untimed').check();
   await action(page,'start:flight').click();
+  await expect(page.locator('.arcade-target')).toHaveCount(4);
   const q=(await game(page)).questions[0];
   const wrong=q.options.find(id=>id!==q.id);
   await page.locator('.arcade-target').nth(q.options.indexOf(wrong)).click();

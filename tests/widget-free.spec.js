@@ -7,8 +7,7 @@ const viewport = {width:1280, height:960};
 
 test.beforeEach(async ({page}) => {
   await page.setViewportSize(viewport);
-  await page.goto('/');
-  await action(page, 'widget').click();
+  await page.goto('/?mode=preview');
   await expect(widget(page)).toBeVisible();
 });
 
@@ -51,7 +50,6 @@ test('a freely dropped position survives word changes and a reload', async ({pag
   await expect(page.locator('.widget-word h1')).toHaveText('adapt');
   await expectBox(page, moved);
   await page.reload();
-  await action(page, 'widget').click();
   await expectBox(page, moved);
 });
 
@@ -64,7 +62,6 @@ test('northwest resizing anchors the opposite corner and respects minimum size',
   await expectBox(page, minimum);
   await expect.poll(() => settings(page)).toMatchObject({widgetWidth:200, widgetHeight:112});
   await page.reload();
-  await action(page, 'widget').click();
   await expectBox(page, minimum);
   await drag(page, '[data-edge="e"]', 41, -16);
   await expectBox(page, {...minimum, width:241});
@@ -161,4 +158,97 @@ test('the bottom of a small phone preview is clear of the navigation bar', async
   await expect(page.locator('.placement-tools .corners [aria-pressed=true]')).toHaveCount(1);
   await action(page,'widgetKnow:3').click();
   await expect(widget(page).locator('h1')).toHaveText('adapt');
+});
+
+test('toolbar opens over the current page, remembers a free position and respects closing', async ({page})=>{
+  await page.goto('/?mode=games');
+  const toggle=page.getByRole('button',{name:'悬浮窗',exact:true});
+  await toggle.click();
+  await expect(page.locator('main')).toHaveAttribute('data-page','games');
+  await expect(page.locator('.floating-layer')).toHaveCount(1);
+  await expect(toggle).toHaveAttribute('aria-pressed','true');
+  const start=await widget(page).boundingBox();
+  await drag(page,'.widget-word h1',-276,83);
+  await drag(page,'[data-edge="se"]',55,-66);
+  const free={x:start.x-276,y:start.y+83,width:start.width+55,height:start.height-66};
+  await expectBox(page,free);
+  await expect.poll(()=>settings(page)).toMatchObject({widgetWidth:free.width,widgetHeight:free.height});
+  await action(page,'nav:library').click();
+  await page.mouse.move(920,670);
+  await page.mouse.wheel(0,680);
+  await expect.poll(()=>page.evaluate(()=>scrollY)).toBeGreaterThan(0);
+  await expectBox(page,free);
+  await page.reload();
+  await expectBox(page,free);
+  await toggle.click();
+  await expect(widget(page)).toHaveCount(0);
+  await page.reload();
+  await expect(widget(page)).toHaveCount(0);
+  await toggle.click();
+  await expectBox(page,free);
+  await action(page,'closeFloat').click();
+  await page.reload();
+  await expect(widget(page)).toHaveCount(0);
+});
+
+test('a shortcut never fences in the live window and preview is never duplicated', async ({page})=>{
+  await page.goto('/');
+  await action(page,'widget').click();
+  await action(page,'nav:settings').click();
+  await expect(page.locator('#show-widget')).toBeChecked();
+  await action(page,'corner:bottom-left').click();
+  await expectBox(page,{x:0});
+  const edge=await widget(page).boundingBox();
+  expect(edge.y+edge.height).toBe(viewport.height);
+  await drag(page,'.widget-drag',378,-297);
+  const free={x:378,y:edge.y-297,width:edge.width,height:edge.height};
+  await expectBox(page,free);
+  await action(page,'previewWidget').click();
+  await expect(widget(page)).toHaveCount(1);
+  await expect(page.locator('.floating-layer')).toHaveCount(0);
+  await action(page,'floatWidget').click();
+  await expectBox(page,free);
+  await action(page,'nav:settings').click();
+  await page.locator('#show-widget').uncheck();
+  await expect(widget(page)).toHaveCount(0);
+  await page.locator('#show-widget').check();
+  await expectBox(page,free);
+});
+
+test('opening and moving the overlay leaves a spelling round and input intact', async ({page})=>{
+  await page.goto('/?mode=games');
+  await action(page,'start:phrase').click();
+  const input=page.locator('#spelling');
+  await input.fill('abc');
+  await action(page,'widget').click();
+  await drag(page,'.widget-drag',-307,90);
+  await expect(input).toHaveValue('abc');
+  await action(page,'closeFloat').click();
+  await expect(input).toHaveValue('abc');
+  await expect(page.locator('.feedback')).toHaveCount(0);
+});
+
+test.describe('phone overlay', () => {
+  test.use({hasTouch:true});
+  test('a wide desktop size can still move on both axes on a phone', async ({page})=>{
+    await page.setViewportSize({width:320,height:640});
+    await page.goto('/');
+    await action(page,'widget').click();
+    const start=await widget(page).boundingBox();
+    expect(start.width).toBeLessThan(320);
+    const header=await widget(page).locator('.widget-drag').boundingBox();
+    const x=Math.round(header.x+header.width/2), y=Math.round(header.y+header.height/2);
+    const cdp=await page.context().newCDPSession(page);
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{x:x-17,y:y+64}]});
+    await cdp.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+    await cdp.detach();
+    const moved={...start,x:start.x-17,y:start.y+64};
+    await expectBox(page,moved);
+    await expect.poll(()=>settings(page)).toMatchObject({widgetWidth:330,widgetHeight:432});
+    await page.setViewportSize(viewport);
+    await expectBox(page,{width:330,height:432});
+    await page.setViewportSize({width:320,height:640});
+    await expectBox(page,moved);
+  });
 });

@@ -42,7 +42,12 @@ export function createPlacement(root, settings, persist) {
     if (!stage?.isConnected) return;
     const {widgetWidth,widgetHeight,previewX=.5,previewY=.5} = settings();
     const {width,height} = limits();
-    const w = Math.min(widgetWidth,width), h = Math.min(widgetHeight,height);
+    // If a desktop-sized card overflows a phone, leave room to drag it.
+    // A deliberate resize to the full available width or height still works.
+    const live = stage.classList.contains('floating-layer');
+    const fit = (size,available,min) => live && size>available
+      ? Math.min(available,Math.max(min,available-48)) : Math.min(size,available);
+    const w = fit(widgetWidth,width,minWidth), h = fit(widgetHeight,height,minHeight);
     draw({x:Math.round((width-w)*previewX),y:Math.round((height-h)*previewY),w,h});
   }
 
@@ -89,7 +94,7 @@ export function createPlacement(root, settings, persist) {
 
   root.addEventListener('pointerdown', event => {
     if (!frame || gesture || !event.isPrimary || event.button !== 0 || !frame.contains(event.target)) return;
-    const handle = event.target.closest('.widget-drag,[data-edge]');
+    const handle = event.target.closest('.widget-drag,.widget-word,[data-edge]');
     if (!handle || event.target.closest('button,a,input')) return;
     event.preventDefault();
     const edge = handle.dataset.edge;
@@ -99,12 +104,15 @@ export function createPlacement(root, settings, persist) {
     frame.dataset.dragging = edge || 'move';
     frame.style.cursor = edge ? edge+'-resize' : 'grabbing';
   });
-  root.addEventListener('pointermove', event => {
+  function move(event) {
     if (!gesture || gesture.id !== event.pointerId) return;
     adjust(gesture.start,gesture.edge,Math.round(event.clientX-gesture.x),Math.round(event.clientY-gesture.y));
-  });
+  }
+  root.addEventListener('pointermove',move);
   function finish(event) {
     if (!gesture || event.pointerId !== gesture.id) return;
+    // A release can be delivered before the last coalesced move.
+    if (event.type === 'pointerup') move(event);
     const {start} = gesture;
     gesture = null;
     delete frame.dataset.dragging;

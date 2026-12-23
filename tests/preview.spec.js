@@ -27,7 +27,9 @@ test('downloaded offline preview works as a single local file', async ({page, co
     await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('wordnook-v1'))?.history?.length)).toBe(1);
     await page.reload();
     await page.locator('[data-action="widget"]').first().click();
-    await expect(page.locator('.preview-widget')).toBeVisible();
+    await expect(page.locator('.floating-layer .preview-widget')).toBeVisible();
+    await expect(page.locator('main')).toHaveAttribute('data-page','today');
+    await page.locator('[data-action="closeFloat"]').click();
     await page.locator('[data-action="nav:games"]').click();
     await page.locator('[data-action="start:meaning"]').click();
     await expect(page.locator('[data-action^="answer:"]').first()).toBeVisible();
