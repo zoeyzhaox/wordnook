@@ -1,8 +1,8 @@
 # 拾词 Wordnook 版本记录
 
-## 2026-12-22 · 像素猫学习卡、自由悬浮窗和五款小游戏
+## v0.1.6 · 2026-12-22 · 像素猫学习卡、自由悬浮窗和五款小游戏
 
-[下载离线预览](./Wordnook-preview.html?raw=1) · [查看界面截图与设计说明](docs/DESIGN.md) · [使用手册](docs/USER_GUIDE.md)
+[下载 Mac 测试版](https://github.com/zoeyzhaox/wordnook/releases/tag/v0.1.6) · [下载离线预览](./Wordnook-preview.html?raw=1) · [查看界面截图与设计说明](docs/DESIGN.md) · [使用手册](docs/USER_GUIDE.md)
 
 ### 今日与词库
 
@@ -23,7 +23,11 @@
 - 词义选择支持键盘作答，三轮拼写每轮都能输入完整单词。记忆配对会自动盖回错牌，最后一对配成后立即结算。
 - 单词飞行和词汇垂钓支持直接点目标、拖动瞄准或键盘操作。可关闭倒计时。补答正确时会显示绿勾，同时保留原始作答和计分。[查看玩法与计分规则](docs/GAMES.md)
 
-本次同步源码、美术资源和单文件离线预览。构建成功，38 项逻辑测试与 76 项 Chromium 界面测试通过。已发布的 Mac 安装包没有变化。
+### Mac 安装包
+
+- 发布 [Apple Silicon 版](https://github.com/zoeyzhaox/wordnook/releases/download/v0.1.6/Wordnook-0.1.6-AppleSilicon.zip) 与 [Intel 版](https://github.com/zoeyzhaox/wordnook/releases/download/v0.1.6/Wordnook-0.1.6-Intel.zip)，需要 macOS 13 Ventura 或更高版本。旧版安装包仍保留在历史 Releases 中。
+- 两个安装包都通过了解压验签、架构和版本检查、界面文件比对及 12 秒启动检查。使用临时签名，尚无 Apple Developer ID 签名或公证。[查看构建记录](https://github.com/zoeyzhaox/wordnook/actions/runs/51249322064)
+- 同步源码、美术资源和单文件离线预览。38 项逻辑测试与 76 项 Chromium 界面测试通过。
 
 ## 小游戏操作更新 · 2026-12-21
 

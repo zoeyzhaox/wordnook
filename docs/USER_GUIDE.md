@@ -1,9 +1,9 @@
 # 拾词 Wordnook 使用手册
 
-按照苹果菜单 →「关于本机」显示的芯片选择安装包。
+[v0.1.6 Mac 测试版](https://github.com/zoeyzhaox/wordnook/releases/tag/v0.1.6) 需要 macOS 13 Ventura 或更高版本。在苹果菜单 →「关于本机」查看芯片或处理器。
 
-- Apple M 系列芯片（arm64）使用 [v0.1.5 Apple Silicon 测试版](https://github.com/zoeyzhaox/wordnook/releases/download/v0.1.5/Wordnook-0.1.5-AppleSilicon.zip)。发布前已在 macOS 构建机完成临时签名与启动检查。
-- Intel 处理器（x64）使用 [v0.1.4 Intel 测试版](https://github.com/zoeyzhaox/wordnook/releases/download/v0.1.4/Wordnook-Intel.zip)。Intel 安装包尚未包含 v0.1.5 的打包修复。
+- Apple M 系列芯片（arm64）请下载 [Wordnook-0.1.6-AppleSilicon.zip](https://github.com/zoeyzhaox/wordnook/releases/download/v0.1.6/Wordnook-0.1.6-AppleSilicon.zip)。
+- Intel 处理器（x64）请下载 [Wordnook-0.1.6-Intel.zip](https://github.com/zoeyzhaox/wordnook/releases/download/v0.1.6/Wordnook-0.1.6-Intel.zip)。
 - 免安装体验可以[下载当前源码的离线浏览器预览](../Wordnook-preview.html?raw=1)。若链接进入 GitHub 文件页面，请选 **Download raw file** 后用浏览器打开保存的 HTML。
 
 ## 首次打开 Mac 测试版
@@ -31,17 +31,19 @@ Apple 官方说明：[在 Mac 上安全地打开 App](https://support.apple.com/
 
 ## 1. 安装与第一次打开
 
-桌面版适用于 macOS 12 或更新版本。请从本页开头下载对应芯片的 ZIP。解压，将 `Wordnook.app` 拖入「应用程序」，再打开。
+从本页开头下载对应芯片的 ZIP。若已安装旧版，建议先导出学习备份，再从菜单栏退出旧版。解压后将 `Wordnook.app` 拖入「应用程序」，启动后在「偏好设置」底部查看版本号和芯片架构。
 
 首次打开被系统阻止时，请先阅读上方「首次打开 Mac 测试版」，再决定是否手动允许。Windows 暂无已验收的安装包。
 
 想先体验界面，可以下载 `Wordnook-preview.html` 并用浏览器打开。网页预览无法跨应用置顶或开机启动，网页与桌面版的数据也各自独立。
 
-以下学习界面、小窗和小游戏说明以当前浏览器预览为准。已发布的 Mac 测试版保留各自的界面和操作。
+以下说明适用于 v0.1.6。网页版的小窗留在当前标签页，Mac 安装版可以跨应用悬浮。
 
 初次使用可在「今日」选择词库，默认每天最多学 10 个新词。内置 120 个基础词条，托福和雅思各选 100 个，其中 80 个重合。也可以导入自己的词表。
 
 ## 2. 悬浮窗
+
+### 浏览器预览
 
 在「今日」或「小游戏」右上角点「悬浮窗」，小窗就会出现在当前页。按住顶部或英文单词拖到想放的位置，拉动任一边或角调整大小。切换页面或刷新后，开关状态、位置和尺寸都会保留。点小窗的 × 或再点「悬浮窗」即可关闭。
 
@@ -52,6 +54,8 @@ Apple 官方说明：[在 Mac 上安全地打开 App](https://support.apple.com/
 **小窗评分会计入学习记录**，在设置中预览时也一样。点「不会」后，原词和释义会保留到你点「下一词」。点「会」直接记为「记得」。深色小窗还可以点底部进度使用四档评分。只翻词或在本轮结束后选「随便看看」都不会提交评分。
 
 ### Mac 安装版
+
+默认使用深色居中小窗。拖动标题栏可以自由移动，四角按钮可快速定位。重启后恢复显示器、位置和尺寸。点「⋯」可切换外观、朗读或暂停换词。点底部进度可选四档评分。
 
 在「偏好设置」选择屏幕角落、显示器和透明度。拖动原生小窗边缘调整尺寸，尺寸会自动保存。全局快捷键 ⌘⇧W 可显示或隐藏小窗。「登录 Mac 后自动开启」默认关闭。关闭主窗口后应用仍可留在菜单栏，彻底退出请用菜单栏入口。
 

@@ -2,7 +2,7 @@
 
 拾词是一款可以离线使用的英语单词工具。翻开单词卡练习回忆，打开小窗随手复习，或用五款小游戏练习词义和拼写。复习时，已到期的词会优先出现。
 
-**2026 年 12 月 22 日更新** · [下载离线预览](./Wordnook-preview.html?raw=1) · [更新日志](CHANGELOG.md) · [界面与设计](docs/DESIGN.md) · [使用手册](docs/USER_GUIDE.md)
+**[v0.1.6 Mac 测试版](https://github.com/zoeyzhaox/wordnook/releases/tag/v0.1.6)** · [下载离线预览](./Wordnook-preview.html?raw=1) · [更新日志](CHANGELOG.md) · [界面与设计](docs/DESIGN.md) · [使用手册](docs/USER_GUIDE.md)
 
 <p>
   <img src="docs/screenshots/today.png" width="68%" alt="今日学习卡，显示单词 abundant、音标、朗读按钮和趴在书上的像素猫">
@@ -17,17 +17,17 @@
 
 小窗默认用 213 × 273 的深色卡片。单词和释义居中，点「不会」或「会」直接评分，点底部进度可选四档评分。点「⋯」能朗读、恢复小窗尺寸，或切换到青绿山景和经典蓝白。切换外观时保留位置和大小。需要更多预设尺寸，可打开「偏好设置」里的「预览悬浮窗」。预览里的评分会计入学习记录。
 
-桌面源码支持跨应用移动，重启后恢复上次的显示器、位置和尺寸。四角按钮用于快速移动。已发布的旧安装包仍沿用各自版本的功能。
+Mac v0.1.6 支持跨应用移动，重启后恢复上次的显示器、位置和尺寸。四角按钮用于快速移动。已发布的旧安装包仍沿用各自版本的功能。
 
 ## 开始使用
 
 | 使用方式 | 获取入口 | 适用范围 |
 | --- | --- | --- |
 | 先在浏览器里体验 | [下载 Wordnook-preview.html](./Wordnook-preview.html?raw=1) · [文件页面](./Wordnook-preview.html) | 保存后双击即可离线学习、玩游戏和预览小窗。若浏览器直接显示源码，请打开「文件页面」，点击右上角 **Download raw file**。 |
-| Mac，Apple M 系列芯片 | [下载 v0.1.5 Apple Silicon 测试版](https://github.com/zoeyzhaox/wordnook/releases/download/v0.1.5/Wordnook-0.1.5-AppleSilicon.zip) | macOS 12 或更高。这个安装包在 Apple 芯片构建机上通过临时签名和启动检查。 |
-| Mac，Intel 处理器 | [下载 v0.1.4 Intel 测试版](https://github.com/zoeyzhaox/wordnook/releases/download/v0.1.4/Wordnook-Intel.zip) | macOS 12 或更高。Intel 版仍为 v0.1.4，未包含 v0.1.5 的打包修复。 |
+| Mac，Apple M 系列芯片 | [下载 v0.1.6 Apple Silicon 测试版](https://github.com/zoeyzhaox/wordnook/releases/download/v0.1.6/Wordnook-0.1.6-AppleSilicon.zip) | macOS 13 Ventura 或更高版本 |
+| Mac，Intel 处理器 | [下载 v0.1.6 Intel 测试版](https://github.com/zoeyzhaox/wordnook/releases/download/v0.1.6/Wordnook-0.1.6-Intel.zip) | macOS 13 Ventura 或更高版本 |
 
-在 Mac 选择苹果菜单 →「关于本机」，查看「芯片」或「处理器」。桌面版支持跨应用悬浮与登录后启动。浏览器预览的学习记录单独保存，换设备或移动文件前，请在「偏好设置」导出备份。当前源码和预览包含两个已发布安装包之后的更改；运行版本可在「偏好设置」底部查看。
+在苹果菜单 →「关于本机」查看芯片或处理器。两个安装包都包含新版学习界面、五款小游戏和深色悬浮窗。[发布说明](https://github.com/zoeyzhaox/wordnook/releases/tag/v0.1.6) · [文件校验值](https://github.com/zoeyzhaox/wordnook/releases/download/v0.1.6/SHA256SUMS.txt) · [构建记录](https://github.com/zoeyzhaox/wordnook/actions/runs/51249322064)
 
 两个 Mac 测试版均未获得 Apple Developer ID 签名和公证。首次打开若出现「Apple 无法验证」或「已损坏」等提示，请按使用手册中对应的说明处理。[Mac 首次打开使用手册](docs/USER_GUIDE.md) · [Apple 官方说明](https://support.apple.com/zh-cn/102445)
 
@@ -80,9 +80,9 @@
 
 ## 在 Mac 使用
 
-下载上表中对应芯片的 ZIP，解压后把 `Wordnook.app` 拖到「应用程序」。Apple 芯片版的构建机验证包含 12 秒启动检查与解压后签名复验。跨全屏空间、菜单栏位置和多显示器效果需要在实际桌面环境中确认。
+更新前可以先在「偏好设置」导出备份，再从菜单栏退出旧版。解压下载的 ZIP，将 `Wordnook.app` 拖入「应用程序」。启动后在「偏好设置」底部可以核对 v0.1.6 和芯片架构。浏览器的数据单独保存，迁移时可导出并恢复备份。
 
-打开后进入「偏好设置」选择角落，并在安装版中打开「登录 Mac 后自动开启」。Mac 系统设置也可以禁用登录项；应用内开关不能覆盖系统策略。跨全屏空间、菜单栏与多显示器位置需在你的实际桌面配置上确认。
+按 ⌘⇧W 显示或隐藏小窗。拖动顶栏移动小窗，拉动边缘调整大小。可在「偏好设置」指定显示器或打开「登录 Mac 后自动开启」。菜单栏和跨全屏空间的显示效果还需在实际桌面环境中确认。
 
 ## 从源码运行
 
@@ -105,7 +105,7 @@ npm run package:mac
 npm run package:win
 ```
 
-当前选择分发未签名测试版，由用户了解提示后自行决定是否允许打开。若未来采用 Developer ID 签名及公证，使用 `scripts/release-mac-signed.mjs`，前提和验证范围见 `docs/MAC_RELEASE.md`；该脚本不会改变现有未签名安装包，也不会自动发布 Release。
+Mac 测试版采用临时签名。构建流程和 Developer ID 签名、公证的区别见 [Mac 发布说明](docs/MAC_RELEASE.md)。
 
 ## 导入词表
 

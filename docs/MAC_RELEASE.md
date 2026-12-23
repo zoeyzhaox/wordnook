@@ -1,6 +1,12 @@
 # Mac 签名与公证发布
 
-旧 v0.1.4 ZIP 未签名、公证。添加脚本不会使旧下载自动变成签名版本。需要重新构建并上传通过验证的新安装包。
+## v0.1.6 Mac 测试版
+
+[下载测试版](https://github.com/zoeyzhaox/wordnook/releases/tag/v0.1.6) · [构建记录](https://github.com/zoeyzhaox/wordnook/actions/runs/51249322064) · [发布工作流](../.github/workflows/mac-test-release.yml)
+
+两种架构在各自的 macOS 构建机上执行测试、打包和临时签名。工作流解压 ZIP 后检查签名、架构、版本号、系统要求和包内界面文件，再从解压目录启动应用 12 秒。两个构建都成功且校验值匹配后，才会发布到 GitHub Releases。v0.1.6 使用 [Electron 44](https://www.electronjs.org/blog/electron-44-0)，需要 macOS 13 或更高版本。
+
+当前测试版尚无 Developer ID 签名或 Apple 公证。以下步骤仅供具备相应证书与授权的维护者准备公证版本时使用。
 
 ## 前提
 
@@ -28,7 +34,7 @@ node scripts/release-mac-signed.mjs
 
 在 Mac 从下载来源安装最终 ZIP，验证首次启动、小窗缩放、系统外观、语音、登录启动和学习数据保留；Apple Silicon 与 Intel 应分别确认。公证不等于功能测试。随后上传新 Release，说明签名、公证状态及实机验证范围。
 
-## 当前验证状态
+## Developer ID 公证脚本验证状态
 
 脚本已通过 JavaScript 语法检查；由于尚未提供签名身份和公证授权，未完成 Mac 构建及 Apple 公证端到端验证，不宣称旧包已修复。
 
