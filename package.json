@@ -1,6 +1,6 @@
 {
   "name": "wordnook",
-  "version": "0.1.6-beta.1",
+  "version": "0.1.6",
   "description": "拾词 Wordnook — a quiet desktop vocabulary companion",
   "main": "electron/main.js",
   "scripts": {
@@ -47,7 +47,7 @@
       "target": [
         "zip"
       ],
-      "minimumSystemVersion": "12.0.0",
+      "minimumSystemVersion": "13.0.0",
       "icon": "resources/icon.icns",
       "hardenedRuntime": true,
       "entitlements": "resources/entitlements.mac.plist",
