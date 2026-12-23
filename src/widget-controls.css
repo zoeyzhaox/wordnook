@@ -300,6 +300,10 @@
   border-radius: 9px;
   font-size: 11px;
 }
+@container (height < 165px) {
+  .widget-actions { padding: 2px 8px 7px; gap: 3px; }
+  .widget-actions .text-button { padding: 1px; }
+}
 .widget-message { align-items: center; justify-content: center; gap: 5px; padding: 29px 8px 6px; text-align: center; }
 .widget-message .widget-drag { position: absolute; inset: 0 0 auto; height: 30px; }
 .widget-message .button { color: var(--accent); background: var(--tint); }
@@ -360,7 +364,7 @@
   .widget-meaning { margin-bottom: 0; }
   .widget-correction .widget-word, .widget-body:has(.widget-status) .widget-word { margin-top: auto; }
 }
-@container (min-width: 280px) and (min-height: 340px) {
+@container (min-width: 270px) and (min-height: 340px) {
   .widget-drag, .widget-message .widget-drag { padding: 5px 13px 0 19px; flex-basis: 44px; height: 44px; }
   .widget-brand { font-size: 13px; gap: 7px; }
   .widget-brand .icon { width: 17px; height: 17px; }
@@ -415,7 +419,7 @@
     display: block;
     position: absolute;
     top: -1px;
-    right: -6px;
+    right: 0;
     width: min(39%,154px);
     pointer-events: none;
     color: var(--accent);
@@ -464,4 +468,70 @@
   }
   .widget-sun { display: none; }
   .widget-moon { display: block; }
+}
+
+/* The original blue-and-white card shares the landscape card's accessible
+   controls and responsive layout. Neither look changes the window's bounds. */
+.widget-classic {
+  --ink: #202124;
+  --muted: #686b70;
+  --line: #d8dadd;
+  --accent: #006adc;
+  --tint: #eaf3ff;
+  --copper: #b33b2c;
+  --side: #f5f5f6;
+  --hover: #006adc12;
+}
+@media (prefers-color-scheme: dark) {
+  .widget-classic {
+    --ink: #f1f2f4;
+    --muted: #b5b9c0;
+    --line: #484b51;
+    --accent: #8cbdff;
+    --tint: #2b3d55;
+    --side: #292b2f;
+    --copper: #ff9b90;
+    --hover: #8cbdff22;
+  }
+}
+.preview-widget:has(.widget-classic) { border-radius: 6px; }
+.widget-classic .widget-shell {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+}
+.widget-mode .widget-classic .widget-shell { border-radius: 0; }
+.widget-classic .widget-drag { background: var(--side); border-bottom: 1px solid var(--line); }
+.widget-classic .widget-brand { color: var(--ink); font-size: 12px; font-weight: 500; }
+.widget-classic .widget-brand .icon { color: var(--accent); width: 14px; height: 14px; }
+.widget-classic .widget-hills { display: none; }
+.widget-classic .widget-meaning em { color: inherit; font: inherit; }
+.widget-classic .widget-usage {
+  background: transparent;
+  color: var(--ink);
+  border-block: 1px solid var(--line);
+  border-radius: 0;
+  padding-inline: 0;
+}
+.widget-classic .widget-usage strong { font-weight: 500; }
+.widget-classic .widget-binary button {
+  background: var(--side);
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  color: var(--accent);
+}
+.widget-classic .widget-binary .widget-no { color: var(--copper); }
+.widget-classic .widget-bottom button { color: var(--accent); }
+@container (min-width: 270px) and (min-height: 340px) {
+  .widget-classic .widget-drag { padding: 0 8px 0 11px; flex-basis: 39px; }
+  .widget-classic .widget-body { padding: 12px 18px 5px; }
+  .widget-classic .widget-word h1 { flex: 1; letter-spacing: -.02em; }
+  .widget-classic .widget-word .widget-extra.icon-button { color: var(--muted); }
+  .widget-classic .widget-meaning { margin-top: 10px; }
+  .widget-classic .widget-usage { margin-top: 12px; }
+  .widget-classic footer { display: flex; flex-direction: column; padding: 4px 10px 9px; }
+  .widget-classic .widget-advanced { align-self: stretch; margin-top: 2px; }
+  .widget-classic .widget-bottom span { display: inline; }
+  .widget-classic .widget-bottom { margin-top: 4px; }
+  .widget-classic .widget-binary button { height: 33px; font-size: 13px; }
 }

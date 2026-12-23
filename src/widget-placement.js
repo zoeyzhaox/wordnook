@@ -19,6 +19,29 @@ export function createPlacement(root, settings, persist) {
     return {width:stage.clientWidth, height:stage.clientHeight};
   }
 
+  function fittedSize(widgetWidth, widgetHeight) {
+    const {width,height} = limits();
+    // If a desktop-sized card overflows a phone, leave room to drag it.
+    // A deliberate resize to the full available width or height still works.
+    const live = stage.classList.contains('floating-layer');
+    const fit = (size,available,min) => live && size>available
+      ? Math.min(available,Math.max(min,available-48)) : Math.min(size,available);
+    return {w:fit(widgetWidth,width,minWidth), h:fit(widgetHeight,height,minHeight)};
+  }
+
+  // Changing the card format should keep the drag handle where the user left it.
+  // Store the requested dimensions even if a small screen can only show part of them.
+  async function resizeInPlace(widgetWidth, widgetHeight) {
+    if (!stage?.isConnected || gesture) return;
+    const {width,height} = limits();
+    const {w,h} = fittedSize(widgetWidth,widgetHeight);
+    const patch = {widgetWidth,widgetHeight};
+    if (width>w) patch.previewX = Math.min(1,box.x/(width-w));
+    if (height>h) patch.previewY = Math.min(1,box.y/(height-h));
+    await persist(patch);
+    if (!gesture) layout();
+  }
+
   function draw({x,y,w,h}) {
     box = {x,y,w,h};
     Object.assign(frame.style,{left:x+'px',top:y+'px',width:w+'px',height:h+'px'});
@@ -42,12 +65,7 @@ export function createPlacement(root, settings, persist) {
     if (!stage?.isConnected) return;
     const {widgetWidth,widgetHeight,previewX=.5,previewY=.5} = settings();
     const {width,height} = limits();
-    // If a desktop-sized card overflows a phone, leave room to drag it.
-    // A deliberate resize to the full available width or height still works.
-    const live = stage.classList.contains('floating-layer');
-    const fit = (size,available,min) => live && size>available
-      ? Math.min(available,Math.max(min,available-48)) : Math.min(size,available);
-    const w = fit(widgetWidth,width,minWidth), h = fit(widgetHeight,height,minHeight);
+    const {w,h} = fittedSize(widgetWidth,widgetHeight);
     draw({x:Math.round((width-w)*previewX),y:Math.round((height-h)*previewY),w,h});
   }
 
@@ -133,5 +151,5 @@ export function createPlacement(root, settings, persist) {
     adjust(start,event.altKey?'se':null,...delta);
     save(start);
   });
-  return {mount,get dragging(){ return Boolean(gesture); }};
+  return {mount,resizeInPlace,get dragging(){ return Boolean(gesture); }};
 }

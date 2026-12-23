@@ -26,6 +26,9 @@ const desktop=window.desktop;
 const widgetSession = {revealed:false,deck:null,id:null,browsing:false,correction:null,menu:false,hiddenUntil:0,rotatedAt:Date.now()};
 // This preference belongs to the browser. Electron controls its own native window.
 const floatingKey = 'wordnook-floating-open';
+const widgetStyleKey = 'wordnook-widget-style';
+let classicWidget = false;
+try { classicWidget = localStorage.getItem(widgetStyleKey) === 'classic'; } catch {}
 let floating = false;
 if (!desktop && !isWidget) {
   try { floating = localStorage.getItem(floatingKey) === 'yes'; } catch {}
@@ -578,14 +581,17 @@ function widgetActions() {
     ${btn('pause', paused ? '继续自动换词' : '暂停自动换词', 'text-button')}
     ${btn('skip', '跳过当前词', 'text-button')}
     ${btn('snooze', '暂隐 15 分钟', 'text-button')}
+    ${overlayVisible() ? btn('widgetPortrait', '恢复竖版', 'text-button', 'title="恢复原来的竖版词卡尺寸"') : ''}
+    ${btn('widgetStyle', classicWidget ? '换回青绿山景' : '换成经典蓝白', 'text-button')}
     ${btn('widgetMenu', '收起', 'text-button')}
   </div>`;
 }
 
 function widgetView() {
+  const viewport = classicWidget ? 'widget-viewport widget-classic' : 'widget-viewport';
   const words = widgetWords();
   if (widgetSession.hiddenUntil > Date.now()) {
-    return `<div class="widget-viewport"><div class="widget-shell widget-message" tabindex="0">${widgetHeader(false)}<strong>小窗已暂隐 15 分钟</strong>${btn('widgetWake', '立即恢复', 'button subtle')}</div></div>`;
+    return `<div class="${viewport}"><div class="widget-shell widget-message" tabindex="0">${widgetHeader(false)}<strong>小窗已暂隐 15 分钟</strong>${btn('widgetWake', '立即恢复', 'button subtle')}</div></div>`;
   }
   const correction = widgetSession.correction;
   const word = correction?.word || widgetWord(words);
@@ -594,7 +600,7 @@ function widgetView() {
     const day = dailyProgress(state);
     const done = !day.target || day.done !== day.target ? `本轮结束 · 今日达标 ${day.done}/${day.target}` : `今日 ${day.done} 词已完成`;
     const empty = !deck.length;
-    return `<div class="widget-viewport"><div class="widget-shell widget-message" tabindex="0">${widgetHeader(false)}
+    return `<div class="${viewport}"><div class="widget-shell widget-message" tabindex="0">${widgetHeader(false)}
       <strong>${empty ? '当前词库为空' : done}</strong>${empty ? btn('openMain', '打开主窗口', 'button subtle') : btn('widgetBrowse', '随便看看', 'button subtle')}
     </div></div>`;
   }
@@ -614,7 +620,7 @@ function widgetView() {
       <div class="widget-advanced">${advanced}</div>
       <div class="widget-bottom">${btn('previous', '← 上一个', 'text-button')}<span>${index + 1} / ${words.length}</span>${btn('skip', '下一个 →', 'text-button')}</div>`;
   }
-  return `<div class="widget-viewport"><div class="widget-shell ${correction ? 'widget-correction' : ''}" tabindex="0" aria-label="单词小窗，左右方向键切换">
+  return `<div class="${viewport}"><div class="widget-shell ${correction ? 'widget-correction' : ''}" tabindex="0" aria-label="单词小窗，左右方向键切换">
     ${widgetHeader()}
     ${widgetSession.menu ? widgetActions() : ''}
     <div class="widget-body" ${widgetSession.menu?'inert':''}>${word.word.length <= 11 ? vignette() : ''}${browse ? '<small class="widget-status">随便看看 · 不计学习记录</small>' : ''}
@@ -817,6 +823,22 @@ async function handle(action, fromWidget = isWidget || route==='widgetPreview'){
  if(name==='flip'){
    if(fromWidget){widgetSession.revealed=true;renderWidget();}
    else {revealed=true;render();}
+   return;
+ }
+ if(name==='widgetStyle'){
+   classicWidget=!classicWidget;
+   try { localStorage.setItem(widgetStyleKey,classicWidget?'classic':'landscape'); } catch {}
+   widgetSession.menu=false;
+   widgetSession.rotatedAt=Date.now();
+   renderWidget('widgetMenu');
+   return;
+ }
+ if(name==='widgetPortrait' && overlayVisible()){
+   const {widgetWidth,widgetHeight}=initialState().settings;
+   widgetSession.menu=false;
+   widgetSession.rotatedAt=Date.now();
+   renderWidget('widgetMenu');
+   await placement.resizeInPlace(widgetWidth,widgetHeight);
    return;
  }
  if(name==='widgetSize'){
