@@ -1,5 +1,5 @@
 export const THEMES = [
- {id:'paper',name:'默认蓝色',color:'#006adc',soft:'#eaf3ff',price:0},
+ {id:'paper',name:'风铃紫',color:'#5643bd',soft:'#dedafa',price:0},
  {id:'forest',name:'青绿配色',color:'#157347',soft:'#e9f6ee',price:20},
  {id:'ink',name:'石墨配色',color:'#454b54',soft:'#eff0f2',price:25},
  {id:'plum',name:'梅紫配色',color:'#75456e',soft:'#f6edf4',price:25},

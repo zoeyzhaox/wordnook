@@ -1,0 +1,173 @@
+/* The index, rewards and preferences each get a single paper surface. */
+.app-frame main:is([data-page=library],[data-page=rewards],[data-page=settings]) {
+  --sheet: #fffefa;
+  --gold: #ffda66;
+  --inset: clamp(18px,2.6vw,32px);
+  --rule: color-mix(in srgb,var(--ink) 18%,var(--sheet));
+  --tint: color-mix(in srgb,var(--green) 10%,var(--sheet));
+  padding-inline: var(--inset);
+}
+:is([data-page=library],[data-page=rewards],[data-page=settings]) .page-head {
+  margin-inline: calc(-1 * var(--inset)); border: 0;
+}
+:is([data-page=library],[data-page=rewards],[data-page=settings]) .page-head h1 {
+  display: flex; align-items: center; gap: 12px; font-size: clamp(21px,2.6vw,28px); font-weight: 750; letter-spacing: .01em;
+}
+:is([data-page=library],[data-page=rewards],[data-page=settings]) .page-head h1::before {
+  content: ''; width: 28px; height: 28px; background: var(--green);
+  mask: var(--page-symbol) center / contain no-repeat;
+}
+[data-page=library] {
+  --page-symbol: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath fill-rule='evenodd' d='M0 2h1V1h4v1h1v1h2V2h1V1h4v1h1v10H9v1H5v-1H0zM1 3v7h4v1h1V4H5V3zm12 0H9v1H8v7h1v-1h4z'/%3E%3C/svg%3E");
+}
+[data-page=rewards] {
+  --page-symbol: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath fill-rule='evenodd' d='M3 1h8v1h3v4h-1v1h-2v1h-1v1H8v2h2v1h1v1H3v-1h1v-1h2V9H4V8H3V7H1V6H0V2h3zM1 3v2h1v1h1V3zm12 0h-2v3h1V5h1zM5 2v4h1V2z'/%3E%3C/svg%3E");
+}
+[data-page=settings] {
+  --page-symbol: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath fill-rule='evenodd' d='M5 0h4v2h2V1h1v1h1v2h-1v1h2v4h-2v1h1v2h-1v1h-2v-1H9v2H5v-2H4v1H2v-1H1v-2h1V9H0V5h2V4H1V2h1V1h2v1h1zM5 4v1H4v4h1v1h4V9h1V5H9V4z'/%3E%3C/svg%3E");
+}
+.app-frame main :is(.settings-list,.library-tools,:where(#library-results),.reward-account,.reward-list,.reward-heading,.wallpaper-catalog,.reward-heading + p) {
+  margin: 0 calc(-1 * var(--inset)); padding-inline: var(--inset);
+  background: var(--sheet); border-inline: 2px solid var(--ink);
+}
+.app-frame main :is(.settings-list,.library-tools,.reward-account) {
+  border-top: 2px solid var(--ink); border-radius: 12px 12px 0 0;
+}
+.app-frame main :is(.settings-list,:where(#library-results),.reward-list:last-child) {
+  border-bottom: 2px solid var(--ink); border-radius: 0 0 12px 12px;
+  padding-bottom: 10px; box-shadow: 0 3px var(--ink);
+}
+.app-frame main[data-page=settings] .settings-list { border-radius: 12px; max-width: none; }
+.app-frame main:is([data-page=library],[data-page=settings],[data-page=rewards]) .button {
+  border: 1.5px solid var(--ink); border-radius: 5px; font-weight: 600; box-shadow: 0 2px var(--ink);
+}
+.app-frame main:is([data-page=library],[data-page=settings],[data-page=rewards]) .button.subtle {
+  background: var(--sheet); color: var(--ink);
+}
+.app-frame main:is([data-page=library],[data-page=settings],[data-page=rewards]) .button:not(:disabled):is(:hover,:focus-visible) {
+  background: var(--gold); color: var(--ink);
+}
+.app-frame main:is([data-page=library],[data-page=settings],[data-page=rewards]) .button:active:not(:disabled) {
+  translate: 0 2px; box-shadow: none;
+}
+.app-frame main:is([data-page=library],[data-page=settings],[data-page=rewards]) .button:disabled {
+  box-shadow: none; color: var(--muted); background: transparent; border-color: var(--rule);
+}
+
+/* Search and alphabetical tabs stay pinned while the dictionary scrolls. */
+.app-frame main[data-page=library] { --library-background: var(--sheet); --tools-height: 80px; }
+.app-frame main[data-page=library] .toolbar-end .button { background: var(--gold); }
+.app-frame main[data-page=library] .toolbar-end .button:hover { background: var(--ink); color: white; }
+.app-frame .library-picker #deck { background-color: transparent; border-color: transparent; font-weight: 600; }
+.app-frame .library-picker #deck:hover { background-color: var(--sheet); }
+.app-frame .library-tools { border-bottom: none; }
+.app-frame .library-search {
+  gap: 10px; border: 1.5px solid var(--ink); border-radius: 6px;
+  background: var(--sheet); padding-inline: 12px; box-shadow: inset 0 3px var(--tint);
+}
+.app-frame .library-search:focus-within { border-color: var(--green); box-shadow: 0 0 0 2px var(--green); }
+.app-frame .library-search #search { font-weight: 500; font-size: 16px; }
+.app-frame main[data-page=library] .library-tools .button {
+  box-shadow: none; background: transparent; border: 1px solid transparent;
+}
+.app-frame main[data-page=library] .library-tools :is(.button:hover,.button.selected) {
+  background: var(--gold); border-color: var(--ink); color: var(--ink);
+}
+[data-page=library] :is(.library-tools .selected svg,.word-row strong svg) { color: var(--ink); fill: var(--gold); }
+[data-page=library] .library-tools .selected svg { fill: currentColor; }
+.app-frame .word-table .table-heading { background: var(--tint); border: 0; color: var(--ink); font-weight: 600; }
+.app-frame .word-table .table-heading > span:first-child { text-align: center; }
+.app-frame .word-table .table-heading .word-due { padding-right: 4px; }
+.app-frame .index-band h2 {
+  display: grid; place-content: center; padding: 0; margin: 10px auto 8px;
+  width: 32px; height: 30px; top: calc(var(--list-top) + 52px);
+  color: #fff; background: var(--green); border: 1px solid var(--ink);
+  border-radius: 4px; box-shadow: 0 2px var(--ink); font: 700 20px/1 ui-monospace,monospace;
+}
+.app-frame .word-table .word-row { padding-right: 4px; }
+.app-frame .word-row strong { font: 700 18px/1.35 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif; letter-spacing: -.02em; }
+.app-frame .word-row strong small { font: 400 13px/1.2 ui-monospace,monospace; letter-spacing: 0; }
+.app-frame .word-table .word-row:is(:hover,:focus-visible) { background: var(--tint); }
+.app-frame .word-row mark { color: var(--ink); background: var(--gold); }
+.app-frame .word-table .index-band:last-child { border: none; }
+
+/* The balance uses a stamped brass token. Keep authentic wallpaper and palette swatches. */
+.app-frame main[data-page=rewards] .reward-account { padding-block: 17px; background: var(--gold); border-bottom: 2px solid var(--ink); }
+.reward-account :is(span,p) { color: var(--ink); font-weight: 500; }
+.reward-account strong { font: 800 38px/1.2 ui-monospace,monospace; letter-spacing: -.06em; }
+.reward-account .balance { position: relative; padding-left: 52px; }
+.reward-account .balance::before {
+  content: ''; position: absolute; width: 42px; height: 42px; left: 0; top: calc(50% - 21px);
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14'%3E%3Cpath fill='%23232139' d='M4 0h6v1h2v1h1v2h1v6h-1v2h-1v1h-2v1H4v-1H2v-1H1v-2H0V4h1V2h1V1h2z'/%3E%3Cpath fill='%23ed822c' d='M4 1h6v1h2v2h1v6h-1v2h-2v1H4v-1H2v-2H1V4h1V2h2z'/%3E%3Cpath fill='%23ffcf35' d='M4 1h5v1h2v2h1v5h-1v2H9v1H4v-1H3v-1H2V9H1V4h1V2h2z'/%3E%3Cpath fill='%23fffadc' d='M4 1h5v1H4zM2 2h2v1H3v1H2zM1 4h1v4H1zM4 4h2v5H5V5H4z'/%3E%3Cpath fill='%23bd511e' d='M6 4h2v5H6z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.app-frame main .reward-heading { border-bottom: 0; padding-block: 16px 8px; font-weight: 750; }
+.app-frame main .reward-heading + .footnote { margin-top: 0; padding-bottom: 14px; }
+.app-frame main .wallpaper-catalog { padding-bottom: 18px; }
+.app-frame .wallpaper-thumb,.app-frame .palette-chip {
+  border: 1.5px solid var(--ink); box-shadow: 0 2px var(--ink); border-radius: 5px; overflow: hidden;
+}
+.app-frame .reward-ticket {
+  width: 64px; height: 38px; border: 1.5px dashed var(--ink); background: var(--gold);
+  color: var(--ink); font: 800 19px/1 ui-monospace,monospace; transform: rotate(-5deg);
+}
+.app-frame main[data-page=rewards] .button[data-action^='theme:']:disabled { border: 0; color: var(--green); }
+.app-frame main[data-page=rewards] .button[data-action^='theme:']:disabled::before {
+  content: ''; width: 12px; height: 8px; margin-top: -3px;
+  border-left: 3px solid; border-bottom: 3px solid; transform: rotate(-45deg);
+}
+.app-frame .palette-chip { width: 64px; }
+.app-frame .palette-chip i { height: 36px; }
+.app-frame .palette-chip i:last-child { display: block; border: 0; background: var(--sheet); }
+.reward-list.compact:last-child section:last-child { border-bottom: none; }
+
+/* Square switches line up with the native selects and sliders. */
+.app-frame .settings-list h3 {
+  font-size: 17px; font-weight: 750; display: flex; align-items: center; gap: 9px;
+}
+.app-frame .settings-list h3::before {
+  content: ''; width: 10px; height: 14px; background: var(--green);
+  clip-path: polygon(0 0,40% 0,40% 14%,60% 14%,60% 29%,80% 29%,80% 43%,100% 43%,100% 57%,80% 57%,80% 71%,60% 71%,60% 86%,40% 86%,40% 100%,0 100%);
+}
+.app-frame .settings-list section:last-child { border-bottom: none; }
+.app-frame .setting-row :is(label,strong) { font-weight: 600; }
+.app-frame .setting-row :is(select,.corners) { border-color: var(--ink); border-radius: 5px; }
+.app-frame .setting-row .corners .selected { color: var(--ink); background: var(--gold); }
+.app-frame .setting-row input[type=checkbox] {
+  width: 38px; min-width: 38px; height: 23px; border: 1.5px solid var(--ink); border-radius: 5px; background: var(--rule);
+}
+.app-frame .setting-row input[type=checkbox]::after {
+  width: 15px; height: 15px; box-sizing: border-box; border: 1px solid var(--ink);
+  border-radius: 3px; background: var(--sheet); left: 2px; top: calc(50% - 7.5px);
+}
+.app-frame .setting-row input[type=checkbox]:checked { background: var(--green); }
+.app-frame .setting-row input[type=checkbox]:checked::after { left: auto; right: 2px; }
+@media (max-width: 700px) {
+  .app-frame main:is([data-page=library],[data-page=rewards],[data-page=settings]) { --inset: 12px; }
+  :is([data-page=library],[data-page=rewards],[data-page=settings]) .page-head h1 { font-size: 19px; gap: 7px; }
+  :is([data-page=library],[data-page=rewards],[data-page=settings]) .page-head h1::before { width: 21px; height: 21px; }
+  .app-frame main[data-page=library] { --tools-height: 104px; }
+  .app-frame .index-band h2 { width: 26px; height: 26px; font-size: 17px; }
+  .app-frame .word-table .table-heading { font-size: 12px; }
+  .app-frame .word-table .word-row { padding-right: 0; }
+  .app-frame main[data-page=library] .library-tools .button { padding-inline: 6px; }
+  .app-frame .reward-account { gap: 15px; flex-wrap: wrap; }
+  .app-frame .reward-account p { flex: 1 0 140px; }
+  .app-frame .reward-account p { font-size: 12px; text-wrap: balance; }
+  .app-frame .reward-account .balance { padding-left: 37px; gap: 0; }
+  .app-frame .reward-account .balance::before { width: 28px; height: 28px; top: 6px; }
+  .app-frame .reward-account strong { font-size: 27px; }
+  .app-frame .reward-account span { font-size: 12px; }
+  .app-frame .wallpaper-catalog section { gap: 12px; }
+  .app-frame .wallpaper-catalog section > div:last-child { align-items: flex-start; flex-direction: column; }
+  .app-frame main[data-page=rewards] .button { font-size: 13px; padding-inline: 9px; }
+  .app-frame main[data-page=settings] .settings-list { padding-inline: 0; }
+  .app-frame .settings-list section { padding-block: 0; }
+  .app-frame .setting-row { margin-inline: var(--inset); }
+  .app-frame .settings-list h3 { background: var(--tint); padding: 10px var(--inset); font-size: 16px; }
+  .app-frame .settings-list section:first-child h3 { border-radius: 10px 10px 0 0; }
+}
+@media (max-width: 365px) {
+  .app-frame main[data-page=library] .page-head h1::before { display: none; }
+  .app-frame .wallpaper-catalog section { grid-template-columns: 41% minmax(0,1fr); gap: 8px; }
+  .app-frame main[data-page=rewards] .wallpaper-catalog .button { padding-inline: 6px; font-size: 12px; }
+}

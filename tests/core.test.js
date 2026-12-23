@@ -28,4 +28,20 @@ test('memory rejects third card until resolved and flight collision consumes liv
 function finishMeaning(s,t){s=transition(s,{type:'startGame',mode:'meaning'},t).state;while(!s.game.completed){const g=s.game;s=transition(s,{type:'answer',gameId:g.id,index:g.index,answer:g.questions[g.index].id},t).state;s=transition(s,{type:'nextQuestion'},t).state;}return s;}
 test('daily task pays six once; only first two qualified games pay two',()=>{let s=initialState();const ids=queue(s,now).map(w=>w.id);for(const id of ids.slice(0,-1)){s=transition(s,{type:'review',id,rating:4},now).state;assert.equal(s.coins,0);}s=transition(s,{type:'review',id:ids.at(-1),rating:4},now).state;assert.equal(s.coins,6);s=finishMeaning(s,now);assert.equal(s.coins,8);s=finishMeaning(s,now);assert.equal(s.coins,10);s=finishMeaning(s,now);assert.equal(s.coins,10);assert.equal(s.daily[dayKey(now)].rewardGames.length,2);assert.equal(validateState(s).coins,10);});
 test('ten full days yield exactly one hundred points and one wallpaper',()=>{let s=initialState();for(let day=0;day<10;day++){const t=now+day*86400000;for(const w of queue(s,t))s=transition(s,{type:'review',id:w.id,rating:4},t).state;s=finishMeaning(s,t);s=finishMeaning(s,t);assert.equal(s.coins,(day+1)*10);}s=transition(s,{type:'buy',item:'wallpaper-grid'},now+10*86400000).state;assert.equal(s.coins,0);assert.ok(s.unlocks.includes('wallpaper-grid'));assert.throws(()=>transition(s,{type:'buy',item:'wallpaper-grid'}));assert.doesNotThrow(()=>validateState(s));});
-test('widget size persists and rejects unsupported bounds; legacy balances are retained',()=>{let s=initialState();s.coins=83;s=transition(s,{type:'settings',patch:{widgetWidth:220,widgetHeight:120}}).state;assert.equal(validateState(s).settings.widgetWidth,220);assert.equal(validateState(s).coins,83);assert.throws(()=>transition(s,{type:'settings',patch:{widgetWidth:100}}));delete s.settings.widgetWidth;delete s.settings.widgetHeight;assert.equal(validateState(s).settings.widgetWidth,330);});
+test('widget size persists and rejects unsupported bounds; legacy balances are retained',()=>{let s=initialState();s.coins=83;s=transition(s,{type:'settings',patch:{widgetWidth:220,widgetHeight:120}}).state;assert.equal(validateState(s).settings.widgetWidth,220);assert.equal(validateState(s).coins,83);assert.throws(()=>transition(s,{type:'settings',patch:{widgetWidth:100}}));delete s.settings.widgetWidth;delete s.settings.widgetHeight;const {widgetWidth,widgetHeight}=validateState(s).settings;assert.deepEqual([widgetWidth,widgetHeight],[213,273]);});
+
+test('floating windows preserve signed desktop coordinates independently of browser ratios',()=>{
+ const original=initialState();
+ const patch={widgetWidth:1820,widgetHeight:970,widgetX:-1440,widgetY:32,previewX:0.41,previewY:1};
+ const {state}=transition(original,{type:'settings',patch});
+ const saved=validateState(state).settings;
+ for (const [key,value] of Object.entries(patch)) assert.equal(saved[key],value);
+ for (const invalid of [{widgetX:20},{widgetY:3},{widgetWidth:32769},{widgetHeight:112.5},
+    {widgetX:1.5,widgetY:5},{previewX:1.1},{previewY:-0.1},{previewX:NaN}]) {
+   assert.throws(()=>transition(original,{type:'settings',patch:invalid}));
+ }
+ for (const key of ['widgetX','widgetY','previewX','previewY']) delete original.settings[key];
+ const legacy=validateState(original).settings;
+ assert.equal(legacy.widgetX,null);
+ assert.equal(legacy.previewX,0.5);
+});

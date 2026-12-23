@@ -27,7 +27,7 @@ test('compact review keeps corrections on the word and exposes all quick control
   await expect(action(page,'pause')).toHaveText('继续自动换词');
 });
 
-test('preview rotation and keyboard act only in the intended area', async ({page}) => {
+test('floating widget rotation and keyboard act only in the intended area', async ({page}) => {
   await page.clock.install();
   await page.goto('/');
   await action(page,'widget').click();
@@ -67,8 +67,7 @@ test('completion and free browsing cannot create another review', async ({page})
   await page.goto('/');
   await action(page,'nav:settings').click();
   await page.locator('#new-limit').selectOption('5');
-  await action(page,'nav:today').click();
-  await action(page,'widget').click();
+  await action(page,'previewWidget').click();
   await expect(page.locator('.widget-preview-notice')).toBeVisible();
   for (let i=0;i<5;i++) await action(page,'widgetKnow:3').click();
   await expect(page.locator('.widget-shell')).toContainText('今日 5 词已完成');
@@ -88,8 +87,7 @@ test('completion and free browsing cannot create another review', async ({page})
 for (const viewport of [{width:1280,height:800},{width:390,height:844}]) {
   test('bottom corner remains in view at '+viewport.width+'px',async ({page}) => {
     await page.setViewportSize(viewport);
-    await page.goto('/');
-    await action(page,'widget').click();
+    await page.goto('/?mode=preview');
     await action(page,'corner:bottom-right').click();
     await action(page,'widgetSize:220:120').click();
     await expect(page.locator('.preview-widget')).toHaveCSS('width','220px');

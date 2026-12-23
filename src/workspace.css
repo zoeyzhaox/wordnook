@@ -1,0 +1,254 @@
+/* A low navigation bar gives the reading surface the full window. */
+.app-frame {
+  --ink: #232139;
+  --muted: #615f77;
+  --line: #cbcbdc;
+  --side: color-mix(in srgb,var(--soft) 46%,white);
+  --paper: #fffefa;
+  --gold: #ffda66;
+  --display: "Avenir Next", "Trebuchet MS", "Helvetica Neue", Arial, "PingFang SC", "Noto Sans CJK SC", sans-serif;
+  --mono: "SFMono-Regular", Menlo, Consolas, "Liberation Mono", monospace;
+  --desk: color-mix(in srgb, var(--soft) 52%, white);
+  --accent-ink: color-mix(in srgb,var(--green) 90%,#15152c);
+  --wash: color-mix(in srgb,var(--soft) 38%,white);
+  --dictionary: 'Iowan Old Style', Charter, "Bitstream Charter", Georgia, "Times New Roman", serif;
+  --gutter: clamp(22px,4vw,74px);
+  --top: 72px;
+  --bar: 0px;
+  display: block;
+  font-family: -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Noto Sans CJK SC","Microsoft YaHei",sans-serif;
+  font-variant-numeric: tabular-nums;
+  font-size: 1rem;
+  background: var(--desk);
+  color: var(--ink);
+}
+
+body[data-theme=paper] .app-frame { --desk: #eef0fb; }
+.app-frame:has(.game-spread,.paper-card) {
+  background-image: radial-gradient(circle at 1px 1px,color-mix(in srgb,var(--green) 11%,transparent) .85px,transparent 1px);
+  background-size: 16px 16px;
+}
+.app-frame :is([lang=en],.brand) { font-family: -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif; }
+.app-frame :is(h1,h2,h3,strong,b) { font-weight: 650; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.app-frame .sidebar {
+  display: block;
+  position: relative;
+  inset: auto;
+  width: 100%;
+  border: 0;
+  padding: 0 var(--gutter);
+  background: var(--paper);
+  box-shadow: 0 2px var(--ink);
+  -webkit-app-region: drag;
+}
+.masthead {
+  max-width: 1420px;
+  margin: auto;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  height: var(--top);
+  gap: 20px;
+}
+.desktop .masthead { padding-left: 55px; }
+.brand { padding: 0; gap: 9px; justify-self: start; }
+
+.brand .worn-sticker { position: static; margin-left: 3px; flex-shrink: 0; }
+.sidebar nav,.utilities,.window-link,.nav-item { display: flex; align-items: center; }
+.pixel { width: 24px; height: 24px; display: block; flex: none; }
+.brand .pixel { width: 40px; height: 34px; }
+.brand > span:first-of-type {
+  font: 900 27px/1 var(--display); letter-spacing: -.05em;
+  -webkit-text-stroke: .6px;
+}
+.sidebar nav { gap: clamp(10px,1.5vw,28px); }
+.nav-item {
+  position: relative; margin: 0; width: auto; white-space: nowrap;
+  padding: 9px 14px; gap: 9px; color: var(--ink); font-weight: 600;
+  border-radius: 6px; border: 1.5px solid transparent;
+}
+.nav-item:hover { background: var(--side); }
+.nav-item[aria-current] {
+  color: var(--ink); background: var(--gold); border-color: var(--ink);
+  box-shadow: 2px 2px var(--ink);
+}
+.nav-item .pixel { width: 22px; height: 22px; }
+.window-link { font-weight: 550; }
+.app-frame main .deck-picker select { font-weight: 600; color: var(--ink); }
+.utilities { gap: 18px; justify-self: end; }
+.window-link {
+  background: none; border: 0; padding: 7px 2px; gap: 7px; color: var(--ink); font-size: 14px;
+}
+.window-link .icon { width: 19px; height: 19px; }
+.window-link:hover,.utilities .icon-button:is(:hover,[aria-current]) { color: var(--green); background: transparent; }
+.app-frame main {
+  margin-inline: auto; min-width: 0;
+  width: min(1040px,calc(100% - 2 * var(--gutter)));
+  padding: 0 0 calc(24px + var(--bar));
+}
+.page-head {
+  padding: 0;
+  margin: 0;
+  height: 84px;
+  gap: 14px;
+}
+.page-head :is(button,select,label) { -webkit-app-region: no-drag; }
+.page-head > div,.deck-picker { display: flex; align-items: center; }
+.page-head > div:first-child { gap: 17px; }
+.page-head h1 { font-size: 24px; letter-spacing: -.02em; white-space: nowrap; }
+.app-frame h1:focus { outline: none; }
+.app-frame main[data-page=widgetPreview] {
+  width: calc(100% - 2 * var(--gutter));
+  /* Match the whole CSS pixels used by the draggable preview's bounds. */
+  width: round(down, 100% - 2 * var(--gutter), 1px);
+}
+[data-page=widgetPreview] .page-head { height: 60px; }
+.app-frame:has([data-page=widgetPreview]) { --top: 58px; }
+@media (min-width:701px) {
+  .app-frame main .desktop-stage:not(.floating-layer) { height: max(168px,calc(100dvh - 278px)); }
+}
+
+.toolbar-end { gap: 12px; }
+.app-frame main .button, .app-frame select, .app-frame .library-tools input {
+  min-height: 36px;
+  border-radius: 6px;
+  font-size: 14px;
+  border-color: #d6d7df;
+  max-width: 100%;
+  box-shadow: none;
+}
+.app-frame main .button { padding: 7px 14px; font-weight: 500; }
+.app-frame main .button.primary {
+  color: white;
+  border-color: var(--green);
+  box-shadow: none;
+}
+.app-frame main .button.primary:hover:not(:disabled) { filter: brightness(.92); }
+.app-frame .icon-button { border-radius: 7px; width: 36px; height: 36px; flex-shrink: 0; }
+.app-frame .icon-button .icon { width: 20px; height: 20px; }
+.app-frame .text-button { font-size: 13px; color: var(--accent-ink); }
+.app-frame .text-button:hover { text-decoration: underline; text-underline-offset: 4px; }
+.deck-picker { position: relative; }
+.app-frame .deck-picker select { border-color: transparent; background: transparent; }
+.deck-picker .icon { position: absolute; left: 12px; pointer-events: none; }
+.deck-picker .icon:last-child { left: auto; right: 10px; width: 14px; }
+.deck-picker select { appearance: none; cursor: pointer; padding: 6px 30px 6px 37px; field-sizing: content; }
+.deck-picker select:hover { background: var(--side); }
+.pill { font-size: 13px; padding: 5px 10px; border-radius: 8px; }
+.app-frame :is(.footnote,.deck-selector p,.setting-row p,.mode-tag,.reward-description p) { font-size: 12px; line-height: 1.65; }
+.app-frame .setting-row { border-color: var(--line); }
+.app-frame .settings-list h3 { font-size: 15px; }
+.app-frame .settings-list { margin-inline: auto; }
+.app-frame .settings-list select { max-width: min(100%,340px); }
+.app-frame .word-row { padding: 12px 14px; }
+.app-frame .word-row strong { font-weight: 600; }
+.app-frame .word-row > span,.modal,.setting-row > div { overflow-wrap: anywhere; min-width: 0; }
+.app-frame .table-heading,.app-frame .word-row small,.app-frame .word-row > span:last-child { font-size: 12px; }
+.app-frame .word-table { overflow: hidden; border: 1px solid var(--line); border-radius: 12px; }
+.app-frame .word-row:focus-visible { outline-offset: -3px; }
+.app-frame .word-row:last-child { border-bottom: 0; }
+.app-frame .library-tools { padding-block: 16px; }
+.app-frame .table-heading { padding: 11px 14px; }
+.app-frame .reward-heading { font-size: 16px; }
+.app-frame .wallpaper-thumb { border-radius: 12px; }
+.modal { padding: 28px; border-radius: 14px; }
+.modal-shade { padding: 16px; }
+.modal .button { max-width: 100%; white-space: normal; }
+#toast { width: max-content; text-align: center; }
+@media (min-width:701px) and (max-width:940px) {
+  .app-frame { --gutter: 22px; }
+  .window-link span { display: none; }
+  .utilities { gap: 12px; }
+  .app-frame main .button { padding-inline: 10px; }
+}
+@media (max-width:700px) {
+  .app-frame { --gutter: clamp(14px,4.6vw,24px); --top: 50px; --bar: calc(62px + env(safe-area-inset-bottom)); }
+  .masthead { display: flex; justify-content: space-between; gap: 4px; }
+  .brand { gap: 6px; }
+  .utilities { gap: 12px; }
+  .window-link span { font-size: 13px; }
+  .sidebar nav {
+    position: fixed; inset: auto 0 0; z-index: 12;
+    display: grid; grid-template-columns: repeat(4,1fr);
+    height: var(--bar); padding: 4px 6px calc(4px + env(safe-area-inset-bottom));
+    gap: 5px; background: var(--paper); border-top: 2px solid var(--ink); overflow: visible;
+  }
+  .nav-item { justify-content: center; flex-direction: column; gap: 2px; padding: 2px 0; margin: 0; font-size: 12px; height: 100%; }
+  .app-frame:has([data-page=widgetPreview]) { --top: 50px; }
+  .page-head,[data-page=widgetPreview] .page-head { height: 58px; gap: 6px; }
+  .page-head h1 { font-size: 17px; }
+  .page-head .date,.deck-picker .icon:first-child { display: none; }
+  .toolbar-end { gap: 6px; min-width: 0; }
+  .app-frame .toolbar-end .button,.app-frame .deck-picker select { font-size: 12px; padding-inline: 9px; }
+  .app-frame .deck-picker select { padding-right: 24px; max-width: 135px; }
+  .deck-picker .icon:last-child { right: 6px; }
+  .app-frame .toolbar-end .button { gap: 5px; }
+  .app-frame main .button { padding-inline: 11px; min-height: 38px; }
+  .app-frame main .toolbar-end .button { padding-inline: 8px; }
+  .app-frame .library-tools { display: grid; grid-template-columns: 1fr 1fr; }
+  .app-frame .library-tools input { grid-column: 1/-1; font-size: 16px; }
+  .app-frame .library-tools select { min-width: 0; }
+  .app-frame .word-row,.app-frame .table-heading {
+    grid-template-columns: minmax(0,1fr) minmax(0,1.35fr) minmax(55px,.75fr);
+    gap: 8px; padding-inline: 9px;
+  }
+  .app-frame .word-row > strong { font-size: 14px; }
+  .app-frame .word-row small { font-size: 12px; }
+  .app-frame .setting-row,.app-frame .reward-list > section { gap: 12px; }
+  .app-frame .settings-list select { max-width: 100%; }
+  .app-frame .wallpaper-catalog { grid-template-columns: 1fr; }
+  .reward-account { align-items: center; gap: 20px; padding-block: 20px; }
+  .reward-account > div { flex-shrink: 0; }
+  .reward-account p { padding: 0; }
+  .app-frame .reward-list > section { display: grid; grid-template-columns: auto minmax(0,1fr); align-items: center; padding-block: 18px; }
+  .reward-list > section .button { grid-column: 2; justify-self: start; }
+  .reward-description { min-width: 0; }
+  .reward-description h3 { margin-bottom: 4px; }
+  .reward-list .palette-chip,.reward-list .sticker-sample,.reward-list .reward-ticket { width: 62px; }
+  .app-frame .reward-heading small { margin-left: 7px; }
+  .corners button { padding-block: 7px; }
+  #toast { bottom: calc(74px + env(safe-area-inset-bottom)); }
+  .widget-mode #toast { bottom: 8px; }
+  html:has(.app-frame) { scroll-padding-bottom: calc(76px + env(safe-area-inset-bottom)); }
+}
+@media (max-width:365px) {
+  .app-frame .deck-picker select { max-width: 99px; }
+  .toolbar-end [data-action=widget] svg { display: none; }
+  .modal { padding: 22px 16px; }
+}
+.reward-account .balance { padding: 0; margin: 0; border: 0; font-size: inherit; }
+
+@media (min-width:701px) and (max-width:1060px) {
+  .masthead { grid-template-columns: auto 1fr auto; gap: 8px; }
+  .sidebar nav { gap: 7px; justify-self: center; }
+  .nav-item { padding-inline: 10px; gap: 6px; }
+  .nav-item .pixel { width: 19px; }
+  .brand > span:first-of-type { font-size: 21px; }
+  .brand .pixel { width: 32px; }
+  .brand { gap: 6px; }
+}
+@media (min-width:701px) and (max-width:815px) {
+  .nav-item .pixel { display: none; }
+  .nav-item { padding: 7px 8px; }
+}
+@media (max-width:700px) {
+  .nav-item[aria-current] { box-shadow: none; border-color: transparent; }
+  .nav-item .pixel { width: 23px; height: 22px; }
+  .brand .pixel { width: 30px; height: 26px; }
+  .brand > span:first-of-type { font-size: 22px; }
+}
+@media (max-width:360px) {
+  .utilities { gap: 6px; }
+  .brand > span:first-of-type { font-size: 19px; }
+  .brand .pixel { width: 26px; }
+}
+.modal:not(.leave-game) {
+  color: #232139; background: #fffefa; border-radius: 12px;
+  border: 2px solid #232139; box-shadow: 5px 6px #232139;
+}
+.modal-shade { background-color: #1e194c61; }
+.modal:not(.leave-game) .button { border: 1.5px solid #232139; box-shadow: 0 2px #232139; }
+.modal:not(.leave-game) .button.primary { background: var(--green); color: white; }
+.modal:not(.leave-game) .button:active { box-shadow: none; transform: translateY(2px); }
+#toast { border-radius: 6px; }
