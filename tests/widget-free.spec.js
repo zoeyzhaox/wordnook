@@ -19,6 +19,11 @@ async function drag(page, selector, dx, dy) {
   await page.mouse.up();
 }
 
+async function chooseStyle(page, style) {
+  await action(page,'widgetMenu').click();
+  await action(page,'widgetStyle:'+style).click();
+}
+
 async function expectBox(page, expected) {
   await expect.poll(async () => {
     const box = await widget(page).boundingBox();
@@ -54,6 +59,8 @@ test('a freely dropped position survives word changes and a reload', async ({pag
 });
 
 test('northwest resizing anchors the opposite corner and respects minimum size', async ({page}) => {
+  await action(page,'widgetSize:380:480').click();
+  await expectBox(page,{width:380,height:480});
   const start = await widget(page).boundingBox();
   await drag(page, '[data-edge="nw"]', 45, 36);
   await expectBox(page, {x:start.x + 45, y:start.y + 36, width:start.width - 45, height:start.height - 36});
@@ -130,7 +137,7 @@ test('page overlay follows navigation without hijacking study shortcuts or gradi
 test('full page accepts large sizes beyond the previous limits, plus keyboard positioning', async ({page})=>{
   await action(page,'floatWidget').click();
   await drag(page,'.widget-drag',-420,-240);
-  await drag(page,'[data-edge="se"]',510,400);
+  await drag(page,'[data-edge="se"]',510,550);
   const large = await widget(page).boundingBox();
   expect(large.width).toBeGreaterThan(640);
   expect(large.height).toBeGreaterThan(760);
@@ -231,6 +238,8 @@ test('opening and moving the overlay leaves a spelling round and input intact', 
 test.describe('phone overlay', () => {
   test.use({hasTouch:true});
   test('a wide desktop size can still move on both axes on a phone', async ({page})=>{
+    await action(page,'widgetSize:380:480').click();
+    await expectBox(page,{width:380,height:480});
     await page.setViewportSize({width:320,height:640});
     await page.goto('/');
     await action(page,'widget').click();
@@ -245,9 +254,9 @@ test.describe('phone overlay', () => {
     await cdp.detach();
     const moved={...start,x:start.x-17,y:start.y+64};
     await expectBox(page,moved);
-    await expect.poll(()=>settings(page)).toMatchObject({widgetWidth:330,widgetHeight:432});
+    await expect.poll(()=>settings(page)).toMatchObject({widgetWidth:380,widgetHeight:480});
     await page.setViewportSize(viewport);
-    await expectBox(page,{width:330,height:432});
+    await expectBox(page,{width:380,height:480});
     await page.setViewportSize({width:320,height:640});
     await expectBox(page,moved);
   });
@@ -259,8 +268,9 @@ test('return to the original upright card in place, then keep dragging and resiz
   const input = page.locator('#spelling');
   await input.fill('abc');
   await action(page,'widget').click();
+  await chooseStyle(page,'landscape');
   await drag(page,'.widget-drag',-200,-82);
-  await drag(page,'[data-edge="se"]',257,100);
+  await drag(page,'[data-edge="se"]',374,259);
   const wide = await widget(page).boundingBox();
   await expectBox(page,{width:587,height:532});
   const body = widget(page).locator('.widget-body');
@@ -291,6 +301,7 @@ test('return to the original upright card in place, then keep dragging and resiz
 test('the smallest floating card can return to portrait at the edge of a phone', async ({page})=>{
   await page.setViewportSize({width:320,height:640});
   await action(page,'floatWidget').click();
+  await chooseStyle(page,'landscape');
   await drag(page,'[data-edge="se"]',-140,-350);
   await drag(page,'.widget-drag',300,500);
   await expectBox(page,{x:120,y:528,width:200,height:112});
@@ -308,7 +319,7 @@ test('switching between the two earlier looks preserves the live window and the 
   await page.goto('/?mode=games');
   await action(page,'widget').click();
   await drag(page,'.widget-drag',-180,-57);
-  await drag(page,'[data-edge="se"]',65,37);
+  await drag(page,'[data-edge="se"]',182,196);
   const frame=await widget(page).boundingBox();
   await action(page,'skip').click();
   await action(page,'widgetMenu').click();
@@ -326,8 +337,61 @@ test('switching between the two earlier looks preserves the live window and the 
   await expectBox(page,moved);
   await expect(widget(page).locator('.widget-classic')).toBeVisible();
   await action(page,'widgetMenu').click();
-  await page.getByRole('button',{name:'换回青绿山景'}).click();
+  await page.getByRole('button',{name:'换成青绿山景'}).click();
   await expectBox(page,moved);
   await expect(widget(page).locator('.widget-hills')).toBeVisible();
   expect(await page.evaluate(()=>JSON.parse(localStorage.getItem('wordnook-v1')).history)).toHaveLength(0);
+});
+
+test('dark mini card keeps its centered layout at every size and in both color schemes', async ({page})=>{
+  await page.emulateMedia({colorScheme:'light'});
+  await page.goto('/?mode=games');
+  await action(page,'widget').click();
+  const card = widget(page);
+  const checkLayout = async () => {
+    await expect(card.locator('.widget-shell')).toHaveCSS('background-color','rgb(32, 33, 36)');
+    await expect(card.locator('.widget-word')).toHaveCSS('justify-content','center');
+    await expect(card.locator('.widget-meaning')).toHaveCSS('text-align','center');
+    await expect(card.locator('.widget-meaning em')).toHaveCSS('color','rgb(146, 219, 207)');
+    await expect(card.locator('.widget-no')).toHaveCSS('background-color','rgb(68, 48, 51)');
+    await expect(card.locator('.widget-yes')).toHaveCSS('background-color','rgb(40, 60, 64)');
+    await expect(card.locator('.widget-hills, .widget-usage, .widget-example')).toHaveCount(0);
+  };
+  await expectBox(page,{width:213,height:273});
+  await checkLayout();
+  await expect(card.locator('.widget-counter')).toHaveText('1 / 10');
+  await action(page,'skip').click();
+  await expect(card.locator('.widget-counter')).toHaveText('2 / 10');
+  await drag(page,'.widget-drag',-250,-130);
+  await drag(page,'[data-edge="se"]',240,210);
+  await expectBox(page,{width:453,height:483});
+  await checkLayout();
+  await page.emulateMedia({colorScheme:'dark'});
+  await checkLayout();
+  await card.locator('.widget-counter').click();
+  await expect(card.locator('.widget-ratings button')).toHaveCount(4);
+  await expect(card.locator('.widget-binary')).toBeHidden();
+});
+
+test('choosing the dark card preserves placement and dimensions until a size reset', async ({page})=>{
+  await chooseStyle(page,'classic');
+  await page.goto('/?mode=games');
+  await action(page,'widget').click();
+  await expect(widget(page).locator('.widget-classic')).toBeVisible();
+  await drag(page,'.widget-drag',-240,-125);
+  await drag(page,'[data-edge="se"]',219,130);
+  const frame=await widget(page).boundingBox();
+  await action(page,'skip').click();
+  await chooseStyle(page,'night');
+  await expect(widget(page).locator('h1')).toHaveText('adapt');
+  await expectBox(page,frame);
+  await page.reload();
+  await expect(widget(page).locator('.widget-night')).toBeVisible();
+  await expectBox(page,frame);
+  await action(page,'widgetMenu').click();
+  await page.getByRole('button',{name:'恢复小窗尺寸'}).click();
+  const restored={...frame,width:213,height:273};
+  await expectBox(page,restored);
+  await page.reload();
+  await expectBox(page,restored);
 });

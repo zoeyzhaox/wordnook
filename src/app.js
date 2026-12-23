@@ -27,8 +27,12 @@ const widgetSession = {revealed:false,deck:null,id:null,browsing:false,correctio
 // This preference belongs to the browser. Electron controls its own native window.
 const floatingKey = 'wordnook-floating-open';
 const widgetStyleKey = 'wordnook-widget-style';
-let classicWidget = false;
-try { classicWidget = localStorage.getItem(widgetStyleKey) === 'classic'; } catch {}
+const widgetStyles = {night:'深色居中',landscape:'青绿山景',classic:'经典蓝白'};
+let widgetStyle = 'night';
+try {
+  const saved = localStorage.getItem(widgetStyleKey);
+  if (Object.hasOwn(widgetStyles,saved)) widgetStyle = saved;
+} catch {}
 let floating = false;
 if (!desktop && !isWidget) {
   try { floating = localStorage.getItem(floatingKey) === 'yes'; } catch {}
@@ -218,7 +222,7 @@ function previewView() {
   return `${head('','悬浮窗预览','',tools)}
     <div class="preview-controls">
       <div class="widget-presets" role="group" aria-label="常用尺寸">
-        ${btn('widgetSize:220:120','极简') + btn('widgetSize:280:230','释义') + btn('widgetSize:380:480','完整')}
+        ${btn('widgetSize:220:120','极简') + btn('widgetSize:280:230','释义') + btn('widgetSize:380:480',widgetStyle==='night'?'大号':'完整')}
       </div>
       <output id="widget-dimensions" aria-label="当前尺寸"></output>
       <div class="placement-tools" role="group" aria-label="快速移动">
@@ -552,7 +556,7 @@ function widgetHeader(menu=true) {
   const action = overlay ? 'closeFloat' : 'openMain';
   const label = overlay ? '关闭悬浮窗' : '打开主窗口';
   return `<header class="widget-drag" title="按住拖动小窗">
-    <span class="widget-brand">${icon('book')}拾词</span>
+    <span class="widget-brand">${(widgetStyle==='night' && wornSticker()) || icon('book')}拾词</span>
     <span class="widget-grip" aria-hidden="true"></span>
     <div>
       ${menu?widgetMore():''}
@@ -576,19 +580,24 @@ function vignette() {
 function widgetMore() {
   return btn('widgetMenu', '⋯', 'widget-more', 'aria-label="更多小窗操作" aria-expanded="' + widgetSession.menu + '"');
 }
-function widgetActions() {
+function widgetActions(wordId) {
+  const styles = Object.entries(widgetStyles).filter(([key]) => key!==widgetStyle)
+    .map(([key,label]) => btn('widgetStyle:'+key,'换成'+label,'text-button')).join('');
+  const compact = widgetStyle==='night';
   return `<div class="widget-actions" aria-label="小窗操作">
     ${btn('pause', paused ? '继续自动换词' : '暂停自动换词', 'text-button')}
     ${btn('skip', '跳过当前词', 'text-button')}
+    ${overlayVisible() ? btn('widgetPortrait', compact ? '恢复小窗尺寸' : '恢复竖版', 'text-button') : ''}
     ${btn('snooze', '暂隐 15 分钟', 'text-button')}
-    ${overlayVisible() ? btn('widgetPortrait', '恢复竖版', 'text-button', 'title="恢复原来的竖版词卡尺寸"') : ''}
-    ${btn('widgetStyle', classicWidget ? '换回青绿山景' : '换成经典蓝白', 'text-button')}
+    ${compact ? btn('speak:'+wordId, '朗读单词', 'text-button') : ''}
+    ${styles}
     ${btn('widgetMenu', '收起', 'text-button')}
   </div>`;
 }
 
 function widgetView() {
-  const viewport = classicWidget ? 'widget-viewport widget-classic' : 'widget-viewport';
+  const compact = widgetStyle==='night';
+  const viewport = 'widget-viewport widget-'+widgetStyle;
   const words = widgetWords();
   if (widgetSession.hiddenUntil > Date.now()) {
     return `<div class="${viewport}"><div class="widget-shell widget-message" tabindex="0">${widgetHeader(false)}<strong>小窗已暂隐 15 分钟</strong>${btn('widgetWake', '立即恢复', 'button subtle')}</div></div>`;
@@ -613,20 +622,24 @@ function widgetView() {
   } else if (browse) {
     footer = `<div class="widget-browse-actions">${btn('widgetStudy', '回到学习', 'text-button')}${btn('skip', '下一词 →', 'text-button')}</div>`;
   } else {
+    const progress = (index + 1)+' / '+words.length;
     const advanced = widgetSession.revealed
       ? `<div class="widget-ratings">${['忘记', '费劲', '记得', '轻松'].map((label, i) => btn('rate:' + (i + 1), label, 'rating-' + (i + 1))).join('')}</div>`
-      : btn('flip', '详细评分', 'text-button');
+      : compact ? '' : btn('flip', '详细评分', 'text-button');
+    const counter = compact && !widgetSession.revealed
+      ? btn('flip',progress,'widget-counter','aria-label="详细评分" aria-description="'+progress+'" title="详细评分"')
+      : '<span>'+progress+'</span>';
     footer = `<div class="widget-binary">${btn('widgetKnow:1', icon('close')+'<span>不会</span>', 'widget-no', 'aria-label="不会" title="不会：记录为忘记"')}${btn('widgetKnow:3', icon('check')+'<span>会</span>', 'widget-yes', 'aria-label="会" title="会：记录为记得"')}</div>
       <div class="widget-advanced">${advanced}</div>
-      <div class="widget-bottom">${btn('previous', '← 上一个', 'text-button')}<span>${index + 1} / ${words.length}</span>${btn('skip', '下一个 →', 'text-button')}</div>`;
+      <div class="widget-bottom">${btn('previous', '← 上一个', 'text-button')}${counter}${btn('skip', '下一个 →', 'text-button')}</div>`;
   }
   return `<div class="${viewport}"><div class="widget-shell ${correction ? 'widget-correction' : ''}" tabindex="0" aria-label="单词小窗，左右方向键切换">
     ${widgetHeader()}
-    ${widgetSession.menu ? widgetActions() : ''}
-    <div class="widget-body" ${widgetSession.menu?'inert':''}>${word.word.length <= 11 ? vignette() : ''}${browse ? '<small class="widget-status">随便看看 · 不计学习记录</small>' : ''}
-      <div class="widget-word">${wornSticker()}<h1 lang="en">${esc(word.word)}</h1>${btn('speak:' + id, icon('sound'), 'icon-button widget-extra', 'aria-label="朗读单词"')}</div>
+    ${widgetSession.menu ? widgetActions(id) : ''}
+    <div class="widget-body" ${widgetSession.menu?'inert':''}>${!compact && word.word.length <= 11 ? vignette() : ''}${browse ? '<small class="widget-status">随便看看 · 不计学习记录</small>' : ''}
+      <div class="widget-word">${compact ? '' : wornSticker()}<h1 lang="en">${esc(word.word)}</h1>${compact ? '' : btn('speak:' + id, icon('sound'), 'icon-button widget-extra', 'aria-label="朗读单词"')}</div>
       <div class="widget-meaning"><em>${esc(word.pos)}</em> ${esc(word.meaning)}</div>
-      ${correction ? '' : `<div class="widget-usage"><strong>${esc(word.phrase)}</strong><span>${esc(word.phraseZh)}</span></div><p class="widget-example">${esc(word.example)}</p><p class="widget-translation">${esc(word.exampleZh)}</p>`}
+      ${correction || compact ? '' : `<div class="widget-usage"><strong>${esc(word.phrase)}</strong><span>${esc(word.phraseZh)}</span></div><p class="widget-example">${esc(word.example)}</p><p class="widget-translation">${esc(word.exampleZh)}</p>`}
     </div><footer ${widgetSession.menu?'inert':''}>${footer}</footer></div></div>`;
 }
 
@@ -692,7 +705,7 @@ function widgetKeyboard(event) {
     moveWidget(event.code === 'ArrowLeft' ? -1 : 1);
     return;
   }
-  if (event.code === 'Space' && !document.activeElement?.closest('button,a,summary,[role="button"]') && document.querySelector('.widget-advanced [data-action="flip"]')?.getClientRects().length) {
+  if (event.code === 'Space' && !document.activeElement?.closest('button,a,summary,[role="button"]') && document.querySelector('.widget-shell [data-action="flip"]')?.getClientRects().length) {
     event.preventDefault();
     widgetSession.revealed = true;
     renderWidget();
@@ -819,22 +832,26 @@ async function handle(action, fromWidget = isWidget || route==='widgetPreview'){
   if(route==='today')inspectRevealed=false;
   if(route==='settings'&&desktop)displayList=await desktop.displays();
   render();window.scrollTo(0,0);root.querySelector('main h1')?.focus({preventScroll:true});return;}
+ if(name==='speak' && fromWidget && widgetSession.menu){
+   widgetSession.menu=false;
+   renderWidget('widgetMenu');
+ }
  if(name==='speak'){const ex=id.endsWith(':example'),wid=ex?id.slice(0,-8):id;const w=wordsFor(state).find(w=>w.id===wid);if(w)speak(ex?w.example:w.word);return;}
  if(name==='flip'){
    if(fromWidget){widgetSession.revealed=true;renderWidget();}
    else {revealed=true;render();}
    return;
  }
- if(name==='widgetStyle'){
-   classicWidget=!classicWidget;
-   try { localStorage.setItem(widgetStyleKey,classicWidget?'classic':'landscape'); } catch {}
+ if(name==='widgetStyle' && Object.hasOwn(widgetStyles,id)){
+   widgetStyle=id;
+   try { localStorage.setItem(widgetStyleKey,widgetStyle); } catch {}
    widgetSession.menu=false;
    widgetSession.rotatedAt=Date.now();
    renderWidget('widgetMenu');
    return;
  }
  if(name==='widgetPortrait' && overlayVisible()){
-   const {widgetWidth,widgetHeight}=initialState().settings;
+   const {widgetWidth,widgetHeight}=widgetStyle==='night' ? initialState().settings : {widgetWidth:330,widgetHeight:432};
    widgetSession.menu=false;
    widgetSession.rotatedAt=Date.now();
    renderWidget('widgetMenu');
